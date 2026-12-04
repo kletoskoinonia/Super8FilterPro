@@ -106,7 +106,7 @@ h1 .ver{font-size:13px;font-weight:400;font-stretch:100%;color:var(--dim);letter
 <body>
 <header class="top">
   <div>
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.9</small></h1>
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.10</small></h1>
     <p>Film looks for your videos and photos. Everything runs on your device.</p>
   </div>
   <div class="row" style="justify-content:flex-end"><button class="btn" id="inst" hidden>Install as app</button>
@@ -468,7 +468,7 @@ $('file').onchange = e => load(e.target.files[0]);
 const vf = $('vf');
 vf.addEventListener('dragover', e => { e.preventDefault(); vf.classList.add('over'); });
 vf.addEventListener('dragleave', e => { if (e.target === vf || !vf.contains(e.relatedTarget)) vf.classList.remove('over'); });
-vf.addEventListener('drop', e => { e.preventDefault(); vf.classList.remove('over'); load(e.dataTransfer.files[0]); });
+vf.addEventListener('drop', e => { e.preventDefault(); vf.classList.remove('over'); saveNear = null; const hp = dropHandles(e); if (hp) hp.then(hs => { if (hs[0] && hs[0].kind === 'file') saveNear = hs[0]; }); load(e.dataTransfer.files[0]); });
 document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => e.preventDefault());
 
 $('play').onclick = () => { ensureAudio(); vid.paused ? vid.play().catch(()=>{}) : vid.pause(); };
@@ -523,15 +523,22 @@ function pickMime(){
   const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
 }
-async function browserSave(blob, name){
+/* Outside Claude: open "Save as" in the source file's folder (Chrome/Edge), else download. */
+const FSA = !!(window.showOpenFilePicker && window.showSaveFilePicker && window.isSecureContext && top === self);
+async function browserSave(blob, name, near){
   const ext = (name.split('.').pop() || '').toLowerCase();
   const types = {mp4:'video/mp4', webm:'video/webm', png:'image/png', jpg:'image/jpeg', zip:'application/zip', json:'application/json'};
-  if (window.showSaveFilePicker && window.isSecureContext && top === self) {
-    try {
-      const h = await showSaveFilePicker({suggestedName: name, types: types[ext] ? [{description: ext.toUpperCase() + ' file', accept: {[types[ext]]: ['.' + ext]}}] : undefined});
-      const w = await h.createWritable(); await w.write(blob); await w.close(); return 'Saved.';
-    } catch (e) { if (e && e.name === 'AbortError') return 'Save cancelled.'; }
+  if (FSA) {
+    near = near || defaultNear();
+    for (const startIn of near ? [near, 'downloads'] : ['downloads']) {
+      try {
+        const h = await showSaveFilePicker({suggestedName: name, startIn, types: types[ext] ? [{description: ext.toUpperCase() + ' file', accept: {[types[ext]]: ['.' + ext]}}] : undefined});
+        const data = typeof blob === 'function' ? await blob() : blob;
+        const w = await h.createWritable(); await w.write(data); await w.close(); return 'Saved.';
+      } catch (e) { if (e && e.name === 'AbortError') return 'Save cancelled.'; if (e && e.stage === 'render') throw e; }
+    }
   }
+  if (typeof blob === 'function') blob = await blob();
   try {
     const u = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
@@ -539,8 +546,31 @@ async function browserSave(blob, name){
     return 'Saved to your Downloads folder.';
   } catch (e) { return 'Could not save (' + (e && e.name || 'error') + ').'; }
 }
-async function offerSave(blob, name){
-  if (!downloads) return browserSave(blob, name);
+/* Use the browser's own file picker where it gives us a handle to the file (and so its folder). */
+function fsaPick(input, opts, cb){
+  if (!FSA) return;
+  input.addEventListener('click', async e => {
+    e.preventDefault(); let hs;
+    try { hs = await showOpenFilePicker(opts); } catch (err) { return; }
+    cb(hs, await Promise.all(hs.map(h => h.getFile())));
+  });
+}
+/* Call synchronously inside a drop handler. */
+function dropHandles(e){
+  if (!FSA || !e.dataTransfer || !e.dataTransfer.items) return null;
+  const ps = [...e.dataTransfer.items].filter(it => it.kind === 'file').map(it => it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : null);
+  return ps.length && ps.every(Boolean) ? Promise.all(ps) : null;
+}
+const VIDTYPES = [{description: 'Video', accept: {'video/*': ['.mp4', '.mov', '.m4v', '.webm']}}];
+let saveNear = null;
+function defaultNear(){
+  if (P.mode === 'photo') { const p = photos[pi] || photos[0]; return p ? (p.fh || p.dh || null) : null; }
+  return saveNear;
+}
+fsaPick($('file'), {types: VIDTYPES}, (hs, fs) => { saveNear = hs[0]; load(fs[0]); });
+async function offerSave(blob, name, near){
+  if (!downloads) return browserSave(blob, name, near);
+  if (typeof blob === 'function') blob = await blob();
   try { await downloads.save({filename:name, data:blob}); return 'Saved.'; }
   catch (e) { return e && e.code === 'declined' ? 'Save cancelled.' : 'Could not save (' + (e && e.code || 'error') + ').'; }
 }
@@ -752,12 +782,12 @@ const baseName = n => n.replace(/\.[^.]+$/, '');
 function addPhotos(list){
   const fs = [...list].filter(isImg); if (!fs.length) { $('chip').textContent = 'No photos found there. JPEG, PNG, WebP and HEIC (where supported) work.'; return; }
   for (const f of fs) { const rel = (f.webkitRelativePath || f._rel || '').split('/').slice(0, -1).join('/');
-    photos.push({name: f.name, rel, file: f, dev: null}); }
+    photos.push({name: f.name, rel, file: f, dev: null, fh: f._fh || null}); }
   afterPhotos(photos.length - fs.length);
 }
 function afterPhotos(firstNew){
   renderStrip(); $('pcount').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`; $('pclear').hidden = !photos.length;
-  $('pzip').disabled = !photos.length; const dv = photos.some(p => p.dev); $('pbeside').hidden = $('pnew').hidden = !dv; $('pbeside').disabled = $('pnew').disabled = !dv;
+  $('pzip').disabled = !photos.length; const dv = photos.length && (photos.some(p => p.dev) || (FSA && !!window.showDirectoryPicker)); $('pbeside').hidden = $('pnew').hidden = !dv; $('pbeside').disabled = $('pnew').disabled = !dv;
   $('pprev').disabled = $('pnext').disabled = photos.length < 2;
   if (photos.length) showPhoto(Math.max(0, firstNew)); thumbs();
 }
@@ -801,6 +831,28 @@ document.addEventListener('keydown', e => { if (P.mode !== 'photo' || /INPUT|TEX
 $('pclear').onclick = () => { photos.forEach(p => p.tb && p.tb.close()); photos = []; pi = -1; if (pbmp) { pbmp.close(); pbmp = null; } afterPhotos(0); $('pcount').textContent = 'No photos yet'; resize(); setMode('photo'); };
 $('pfiles').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
 $('pdir').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
+/* browser folders (Chrome/Edge): keep handles so results can be written back beside the originals */
+async function walkH(dir, rel, root, out, depth = 0){
+  for await (const h of dir.values()) {
+    if (h.name.startsWith('.')) continue;
+    if (h.kind === 'directory') { if (depth < 6 && h.name !== 'FilterPro') await walkH(h, rel ? rel + '/' + h.name : h.name, root, out, depth + 1); }
+    else if (isImg({name: h.name})) { try { out.push({name: h.name, rel, file: await h.getFile(), dev: null, fh: h, dh: dir, rootH: root}); } catch (e) {} }
+  }
+}
+async function addHandles(hs){
+  $('pcount').textContent = 'Reading folder…'; const out = [];
+  for (const h of hs) {
+    if (!h) continue;
+    if (h.kind === 'directory') await walkH(h, '', h, out);
+    else if (isImg({name: h.name})) { try { out.push({name: h.name, rel: '', file: await h.getFile(), dev: null, fh: h}); } catch (e) {} }
+  }
+  if (!out.length) { $('pcount').textContent = photos.length ? `${photos.length} photos` : 'No photos yet'; $('chip').textContent = 'No photos found there. JPEG, PNG, WebP and HEIC (where supported) work.'; return; }
+  const first = photos.length; photos.push(...out); afterPhotos(first);
+}
+fsaPick($('pfiles'), {multiple: true, types: [{description: 'Photos', accept: {'image/*': ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.avif', '.bmp']}}]}, hs => addHandles(hs));
+if (FSA && window.showDirectoryPicker) $('pdir').addEventListener('click', async e => {
+  e.preventDefault(); let d; try { d = await showDirectoryPicker({mode: 'readwrite'}); } catch (err) { return; } addHandles([d]);
+});
 /* dropped folders */
 async function entryFiles(entry, path, out){
   if (entry.isFile) { await new Promise(r => entry.file(f => { f._rel = path + f.name; out.push(f); r(); }, r)); return; }
@@ -809,6 +861,7 @@ async function entryFiles(entry, path, out){
 }
 vf.addEventListener('drop', async e => {
   if (P.mode !== 'photo') return; e.stopImmediatePropagation();
+  const hp = dropHandles(e); if (hp) { const hs = await hp; if (hs.every(Boolean)) return addHandles(hs); }
   const items = [...(e.dataTransfer.items || [])].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
   if (!items.length) return addPhotos(e.dataTransfer.files);
   const out = []; for (const en of items) await entryFiles(en, '', out); addPhotos(out);
@@ -875,8 +928,23 @@ function makeZip(entries){
   return new Blob([...parts, ...cd, end.buffer], {type: 'application/zip'});
 }
 /* ---------- batch ---------- */
+async function canWrite(h){
+  try { if (!h.queryPermission || (await h.queryPermission({mode: 'readwrite'})) === 'granted') return true; return (await h.requestPermission({mode: 'readwrite'})) === 'granted'; } catch (e) { return false; }
+}
+/* Browser: needs write access to the photos' own folders, or one folder to write into. */
+async function prepOut(){
+  const web = photos.filter(p => !p.dev); if (!web.length) return {};
+  for (const r of new Set(web.filter(p => p.rootH).map(p => p.rootH))) if (!(await canWrite(r))) return null;
+  if (!web.some(p => !p.dh)) return {};
+  const near = (web.find(p => !p.dh && p.fh) || {}).fh;
+  try { return {target: await showDirectoryPicker({mode: 'readwrite', startIn: near || 'pictures'})}; } catch (e) { return null; }
+}
+async function subDir(dir, parts){ for (const s of parts) if (s) dir = await dir.getDirectoryHandle(s, {create: true}); return dir; }
+async function writeH(dir, name, blob){ const h = await dir.getFileHandle(name, {create: true}); const w = await h.createWritable(); await w.write(blob); await w.close(); }
 async function batch(mode){
   if (!photos.length) return;
+  let out = {};
+  if (mode !== 'zip') { out = await prepOut(); if (!out) return; }
   const st = {cancel: false}; fast = st; recording = true;
   showCard(`<b>Developing your photos…</b><div class="bar"><b id="pbar"></b></div><p class="time" id="fmsg">Starting…</p><div class="row"><button class="btn" data-a="pcancel">Cancel</button></div>`);
   const say = t => { const e = $('fmsg'); if (e) e.textContent = t; };
@@ -891,6 +959,10 @@ async function batch(mode){
           const u8 = new Uint8Array(await blob.arrayBuffer());
           entries.push({name: 'FilterPro/' + (p.rel ? p.rel + '/' : '') + outName, blob, size: u8.length, crc: crc32(u8)}); zbytes += u8.length;
           if (zbytes > 1.5e9) flushZip();
+        } else if (!p.dev) {
+          const nm = mode === 'beside' ? outName : baseName(p.name) + '.jpg';
+          const dir = mode === 'beside' ? (p.dh || out.target) : await subDir(p.dh ? p.rootH : out.target, ['FilterPro', ...(p.dh ? p.rel.split('/') : [])]);
+          await writeH(dir, nm, blob); written++;
         } else {
           const dirOut = mode === 'beside' ? p.dir : join(p.root, 'FilterPro', p.rel.split('/').join(dsep));
           if (mode !== 'beside') await desk.fs.mkdir(dirOut, {recursive: true});
@@ -913,7 +985,8 @@ async function batch(mode){
     showCard(`<b>${done - fails.length} photo${done - fails.length === 1 ? '' : 's'} ready</b><p class="time" style="white-space:normal">${zips.length > 1 ? `Split into ${zips.length} zip files to stay under browser limits. ` : ''}Each photo is named like <i>IMG_1234-filterpro.jpg</i>, in its original folder structure.${failNote}</p>
       <div class="row">${zips.map((z, k) => `<button class="btn pri" data-a="zsave" data-k="${k}">Save ${zips.length > 1 ? 'part ' + (k + 1) : '.zip'} (${(z.size / 1048576).toFixed(0)} MB)</button>`).join('')}<button class="btn" data-a="x">Close</button></div><p class="time" id="smsg"></p>`);
   } else {
-    const where = mode === 'beside' ? 'next to the originals, with “-filterpro” added to each name' : `in a new “FilterPro” folder inside ${esc(photos[0].root)}`;
+    const p0 = photos[0], rootName = p0.root || (p0.rootH || out.target || {}).name || 'the folder';
+    const where = mode === 'beside' ? (photos.some(p => !p.dev && !p.dh) ? `next to the originals in ${esc(out.target.name)}, with “-filterpro” added to each name` : 'next to the originals, with “-filterpro” added to each name') : `in a new “FilterPro” folder inside ${esc(rootName)}`;
     showCard(`<b>${st.cancel ? 'Stopped. ' : ''}${written} photo${written === 1 ? '' : 's'} saved</b><p class="time" style="white-space:normal">Saved ${where}.${failNote}</p><div class="row"><button class="btn" data-a="x">Close</button></div>`);
   }
 }
@@ -931,7 +1004,7 @@ card.addEventListener('click', async e => {
 $('snap').addEventListener('click', async e => {
   if (P.mode !== 'photo' || pi < 0) return; e.stopImmediatePropagation();
   const p = photos[pi]; fast = {cancel: false}; recording = true;
-  try { const b = await renderStill(p); $('enote').textContent = await offerSave(b, baseName(p.name) + '-filterpro.jpg'); }
+  try { $('enote').textContent = await offerSave(() => renderStill(p).catch(e => { e = e || new Error('render'); e.stage = 'render'; throw e; }), baseName(p.name) + '-filterpro.jpg'); }
   catch (err) { $('enote').textContent = 'Could not develop that photo.'; }
   finally { fast = null; recording = false; resize(); }
 }, true);
