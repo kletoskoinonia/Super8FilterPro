@@ -77,6 +77,18 @@ input[type=range]{accent-color:var(--acc);height:28px;width:100%}
 .acts{display:grid;gap:8px;margin-top:18px}
 .acts .btn{width:100%}
 .plate .btn:not(.pri){background:#141414;border-color:#141414;color:#f4f1ec}
+.slx{grid-template-columns:116px minmax(0,1fr) 54px}
+.num{width:100%;height:26px;box-sizing:border-box;border:1px solid #0000;border-radius:5px;background:#0000;color:var(--pdim);font:inherit;font-size:13px;font-variant-numeric:tabular-nums;text-align:right;padding:0 4px;cursor:text}
+.num:hover{border-color:#0003}.num:focus{outline:none;border-color:var(--acc);background:#fff8;color:var(--pink)}
+.xbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.xbtns .btn{min-height:36px;padding:0 6px;font-size:14px;background:#0000;color:var(--pink);border-color:#0003}
+.xbtns .btn:hover{background:#fff4}.xbtns .btn[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#1a1209}
+.xfoot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--pdim)}
+.xfoot .btn{min-height:32px;padding:0 14px;font-size:14px;background:#0000;color:var(--pink);border-color:#0003}
+.vf.mv canvas{cursor:move}
+.pstrip .ph .phx{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:11px;background:#000b;color:#fff;font-size:13px;line-height:22px;text-align:center;display:none}
+.pstrip .ph:hover .phx,.pstrip .ph.on .phx{display:block}.pstrip .ph .phx:hover{background:#c0392b}
+@media(hover:none){.pstrip .ph.on .phx{display:block}}
 .note{font-size:13px;color:var(--pdim);margin:10px 0 0}
 .foot{padding:0 max(4vw,16px) 30px;max-width:1500px;margin:auto;color:var(--dim);font-size:14px}
 .vid{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -106,7 +118,7 @@ h1 .ver{font-size:13px;font-weight:400;font-stretch:100%;color:var(--dim);letter
 <body>
 <header class="top">
   <div>
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.10</small></h1>
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.11</small></h1>
     <p>Film looks for your videos and photos. Everything runs on your device.</p>
   </div>
   <div class="row" style="justify-content:flex-end"><button class="btn" id="inst" hidden>Install as app</button>
@@ -135,7 +147,7 @@ h1 .ver{font-size:13px;font-weight:400;font-stretch:100%;color:var(--dim);letter
       <div class="pstrip" id="pstrip"><div class="pempty">Add photos or a folder, or drop them on the picture.</div></div>
       <button class="btn" id="pnext" aria-label="Next photo" disabled>›</button>
     </div>
-    <div class="pinfo ponly"><span id="pcount">No photos yet</span><button class="linkb2" id="pclear" hidden>Clear all</button></div>
+    <div class="pinfo ponly"><span id="pcount">No photos yet</span><span><button class="linkb2" id="pdel" hidden title="Take this photo out of the list (Delete key). The file itself is not touched.">Remove this photo</button> <button class="linkb2" id="pclear" hidden>Clear all</button></span></div>
     <div class="tr vonly">
       <button class="btn" id="play" disabled aria-label="Play">▶</button>
       <input id="scrub" type="range" min="0" max="1000" value="0" disabled aria-label="Position">
@@ -150,6 +162,15 @@ h1 .ver{font-size:13px;font-weight:400;font-stretch:100%;color:var(--dim);letter
     <div class="stocks" id="stocks"></div>
     <h2>Look</h2>
     <div id="sliders"></div>
+    <h2 id="xfh">Frame: move, scale &amp; rotate</h2>
+    <div id="xf">
+      <label class="sl slx"><span>Move ↕</span><input type="range" id="xY" min="-50" max="50" step="0.5"><input class="num" id="xYv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Move up or down, percent" title="Click to type a value, Enter to apply"></label>
+      <label class="sl slx"><span>Move ↔</span><input type="range" id="xX" min="-50" max="50" step="0.5"><input class="num" id="xXv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Move left or right, percent" title="Click to type a value, Enter to apply"></label>
+      <label class="sl slx"><span>Rotate</span><input type="range" id="xR" min="-180" max="180" step="0.5"><input class="num" id="xRv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Rotation in degrees" title="Click to type a value, Enter to apply"></label>
+      <label class="sl slx"><span>Scale</span><input type="range" id="xS" min="50" max="300" step="1"><input class="num" id="xSv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Scale percent" title="Click to type a value, Enter to apply"></label>
+      <div class="xbtns"><button class="btn" id="xH" aria-pressed="false" title="Mirror left to right">Flip ↔</button><button class="btn" id="xV" aria-pressed="false" title="Mirror top to bottom">Flip ↕</button><button class="btn" id="xL" title="Rotate 90° to the left">↺ 90°</button><button class="btn" id="xRr" title="Rotate 90° to the right">↻ 90°</button></div>
+      <div class="xfoot"><span id="xinfo">Drag the picture to move it</span><button class="btn" id="xZ" title="Back to no move, scale, rotation or flip">Reset</button></div>
+    </div>
     <h2>Camera</h2>
     <div class="seg" id="speed"></div>
     <div class="seg" id="fps"></div>
@@ -270,16 +291,18 @@ const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D T;uniform vec2 R,V,off;
 uniform float seed,tm,rot,flick,grain,halo,soft,vig,gate,split,leak,stock,fringe,expo,pg,gCon,gSat,hm,gs,sat;uniform vec3 gBlk,gWht,gGam,gSh,gHi;uniform mat3 gM;
-uniform vec4 dust[8];uniform vec4 scr[2];
+uniform vec4 dust[8];uniform vec4 scr[2];uniform float xs,xr;uniform vec2 xo,xfl;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-vec2 mapUV(vec2 u){float ca=R.x/R.y,va=V.x/V.y;vec2 s=vec2(1.);if(ca>va)s.y=va/ca;else s.x=ca/va;return (u-.5)*s+.5;}
+float lam(){float FA=R.x/R.y,va=V.x/V.y;bool sw=abs(sin(xr))>.7071;vec2 wr=sw?vec2(1.,va):vec2(va,1.);return max(FA/wr.x,1./wr.y);}
+vec2 mapUV(vec2 u){float FA=R.x/R.y;vec2 q=(u-.5)*vec2(FA,1.);q-=xo*vec2(FA,1.);q*=xfl;q/=xs;float c=cos(xr),s=sin(xr);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);q/=lam();return vec2(q.x/(V.x/V.y)+.5,q.y+.5);}
+float inb(vec2 t){return step(0.,t.x)*step(t.x,1.)*step(0.,t.y)*step(t.y,1.);}
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
 vec3 grade(vec3 c,vec3 lift,vec3 gm,vec3 gain,float con,float s){
   c=c*gain+lift*(1.-c);c=pow(max(c,0.),1./gm);c=clamp(c,0.,1.);
   c=mix(c,c*c*(3.-2.*c),con);float l=lum(c);return mix(vec3(l),c,s);}
 void main(){
   vec2 uv=v;
-  if(uv.x<split){vec3 o=texture2D(T,mapUV(uv)).rgb;float ln=step(abs(uv.x-split)*R.x,1.5);gl_FragColor=vec4(mix(o,vec3(.95,.57,.1),ln),1.);return;}
+  if(uv.x<split){vec2 t0=mapUV(uv);vec3 o=texture2D(T,t0).rgb*inb(t0);float ln=step(abs(uv.x-split)*R.x,1.5);gl_FragColor=vec4(mix(o,vec3(.95,.57,.1),ln),1.);return;}
   float ca=R.x/R.y;
   vec2 p=uv-.5;float cr=cos(rot),sr=sin(rot);p=vec2(cr*p.x-sr*p.y*1./ca,sr*p.x*ca+cr*p.y);p+=off;
   p*=mix(.965,1.07,gate);
@@ -287,16 +310,15 @@ void main(){
   vec2 q=abs(p)*vec2(ca,1.);float r=.045;vec2 hx=vec2(.5*ca,.5);
   float d=length(max(q-(hx-r),0.))-r;
   float mask=mix(1.,1.-smoothstep(-.006,.002,d),gate);
-  vec2 tu=mapUV(fu);
-  float ca2=R.x/R.y;vec2 sc=vec2(1.);if(ca2>V.x/V.y)sc.y=(V.x/V.y)/ca2;else sc.x=ca2/(V.x/V.y);
-  vec2 hu=vec2(1./ca2,1.)*sc;
+  vec2 tu=mapUV(fu);float ib=inb(tu);
+  vec2 hu=vec2(V.y/V.x,1.)/(lam()*xs);
   float rad=.0008+soft*.0075;float r0=h(gl_FragCoord.xy+seed)*6.283;
   vec2 cdir=vec2(1.,-.3)+(fu-.5)*1.6;vec2 cao=cdir*fringe*.0032*hu;
   vec3 c=vec3(0.);
   for(int i=0;i<16;i++){float fi=float(i);float rr=sqrt((fi+.5)/16.)*rad;float a=fi*2.39996+r0;
     vec2 o=vec2(cos(a),sin(a))*rr*hu;
     c.r+=texture2D(T,tu+o+cao).r;c.g+=texture2D(T,tu+o).g;c.b+=texture2D(T,tu+o-cao).b;}
-  c/=16.;
+  c/=16.;c*=ib;
   vec3 hb=vec3(0.);bool bx=hm>.5;float hr=bx?.01+.02*halo:.006+.014*halo;
   for(int i=0;i<8;i++){float a=float(i)*.785398+r0;vec3 s1=texture2D(T,tu+vec2(cos(a),sin(a))*hr*hu).rgb;
     if(bx){vec3 s2=texture2D(T,tu+vec2(cos(a+.39),sin(a+.39))*hr*.5*hu).rgb;
@@ -340,7 +362,7 @@ if (ok) try {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
   const al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-  'T R V off seed tm rot flick grain halo soft vig gate split leak stock fringe expo pg gCon gSat hm gs sat gBlk gWht gGam gSh gHi gM'.split(' ').forEach(n => U[n] = gl.getUniformLocation(pr, n));
+  'T R V off seed tm rot flick grain halo soft vig gate split leak stock fringe expo pg gCon gSat hm gs sat gBlk gWht gGam gSh gHi gM xs xr xo xfl'.split(' ').forEach(n => U[n] = gl.getUniformLocation(pr, n));
   U.dust = gl.getUniformLocation(pr, 'dust[0]'); U.scr = gl.getUniformLocation(pr, 'scr[0]');
   tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -386,6 +408,10 @@ resize();
 
 /* ---------- film frame state ---------- */
 let fast = null;
+const XF0 = () => ({s: 1, x: 0, y: 0, r: 0, h: false, v: false});
+let vXf = XF0(), xfUse = null;
+/* the picture being framed: the video, or the photo on screen (each photo keeps its own) */
+function curXf(){ if (P.mode === 'photo') { const p = photos[pi]; return p ? (p.xf || (p.xf = XF0())) : null; } return vXf; }
 const R = Math.random; let wx=0, wy=0, rt=0, fl=1, sd=0, dust = new Float32Array(32), scr = new Float32Array(8);
 const scrLife = [0,0];
 function filmFrame(t, src){
@@ -413,6 +439,7 @@ function draw(t){
     gl.uniform1f(U.hm, g && g.hm ? 1 : 0); gl.uniform1f(U.gs, g ? (g.gs || 1) : 1); gl.uniform1f(U.sat, P.sat == null ? .5 : P.sat);
     v3('gBlk', g && g.blk, [0,0,0]); v3('gWht', g && g.wht, [1,1,1]); v3('gGam', g && g.gam, [1,1,1]); v3('gSh', g && g.sh, [0,0,0]); v3('gHi', g && g.hi, [0,0,0]);
     gl.uniformMatrix3fv(U.gM, false, new Float32Array([m[0][0], m[1][0], m[2][0], m[0][1], m[1][1], m[2][1], m[0][2], m[1][2], m[2][2]])); }
+  { const X = xfUse || curXf() || XF0(); gl.uniform1f(U.xs, X.s); gl.uniform1f(U.xr, X.r * Math.PI / 180); gl.uniform2f(U.xo, X.x, X.y); gl.uniform2f(U.xfl, X.h ? -1 : 1, X.v ? -1 : 1); }
   gl.uniform4fv(U.dust, dust); gl.uniform4fv(U.scr, scr);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
@@ -450,6 +477,7 @@ function route(){
 const fmt = s => isFinite(s) ? Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0') : '0:00';
 let fname = 'clip', curFile = null;
 function load(f){
+  vXf = XF0(); renderXf();
   if (P.mode === 'photo') { if (f && isImg(f)) return addPhotos([f]); setMode('video'); }
   if (!f || !/^video\//.test(f.type)) { $('chip').textContent = 'That file is not a video. Try an .mp4, .mov or .webm.'; return; }
   curFile = f;
@@ -775,7 +803,7 @@ function setMode(m){
   $('mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === m));
   if (m === 'photo') { vid.pause(); $('chip').textContent = photos.length ? photos[pi].name : 'Photos · add photos or a folder, or drop them here'; }
   else $('chip').textContent = hasVid ? (curFile ? curFile.name : '') : 'Demo scene · drop your own footage anywhere here';
-  resize();
+  resize(); renderXf();
 }
 $('mode').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
 const baseName = n => n.replace(/\.[^.]+$/, '');
@@ -786,7 +814,7 @@ function addPhotos(list){
   afterPhotos(photos.length - fs.length);
 }
 function afterPhotos(firstNew){
-  renderStrip(); $('pcount').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`; $('pclear').hidden = !photos.length;
+  renderStrip(); $('pcount').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`; $('pclear').hidden = $('pdel').hidden = !photos.length;
   $('pzip').disabled = !photos.length; const dv = photos.length && (photos.some(p => p.dev) || (FSA && !!window.showDirectoryPicker)); $('pbeside').hidden = $('pnew').hidden = !dv; $('pbeside').disabled = $('pnew').disabled = !dv;
   $('pprev').disabled = $('pnext').disabled = photos.length < 2;
   if (photos.length) showPhoto(Math.max(0, firstNew)); thumbs();
@@ -794,7 +822,7 @@ function afterPhotos(firstNew){
 function renderStrip(){
   const st = $('pstrip');
   if (!photos.length) { st.innerHTML = '<div class="pempty">Add photos or a folder, or drop them on the picture.</div>'; return; }
-  st.innerHTML = photos.map((p, i) => `<button class="ph${i === pi ? ' on' : ''}" data-i="${i}" title="${esc((p.rel ? p.rel + '/' : '') + p.name)}"><canvas width="96" height="66"></canvas><span>${esc(p.name)}</span></button>`).join('');
+  st.innerHTML = photos.map((p, i) => `<button class="ph${i === pi ? ' on' : ''}" data-i="${i}" title="${esc((p.rel ? p.rel + '/' : '') + p.name)}"><canvas width="96" height="66"></canvas><span>${esc(p.name)}</span><i class="phx" role="button" aria-label="Remove ${esc(p.name)}" title="Remove from the list">✕</i></button>`).join('');
   photos.forEach((p, i) => { if (p.tb) drawThumb(i); });
 }
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -816,17 +844,26 @@ async function decodeFull(p, maxSide){
   const r = await createImageBitmap(bmp, o); bmp.close(); return r;
 }
 async function showPhoto(i){
-  if (i < 0 || i >= photos.length) return; pi = i;
+  if (i < 0 || i >= photos.length) return; pi = i; renderXf();
   $('pstrip').querySelectorAll('.ph').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
   const el = $('pstrip').querySelector(`.ph[data-i="${i}"]`); if (el) el.scrollIntoView({block: 'nearest', inline: 'center'});
   const p = photos[i]; $('chip').textContent = (p.rel ? p.rel + '/' : '') + p.name;
   try { const b = await decodeFull(p, 1920); if (pi !== i) { b.close(); return; } if (pbmp) pbmp.close(); pbmp = b; resize(); }
   catch (e) { $('chip').textContent = `Can't open ${p.name} in this browser (HEIC and RAW often aren't supported).`; }
 }
-$('pstrip').onclick = e => { const b = e.target.closest('.ph'); if (b) showPhoto(+b.dataset.i); };
+$('pstrip').onclick = e => { const b = e.target.closest('.ph'); if (!b) return; if (e.target.closest('.phx')) removePhoto(+b.dataset.i); else showPhoto(+b.dataset.i); };
+function removePhoto(i){
+  if (i < 0 || i >= photos.length) return;
+  const [p] = photos.splice(i, 1); if (p.tb) p.tb.close();
+  if (!photos.length) { $('pclear').click(); return; }
+  const next = i < pi ? pi - 1 : Math.min(i === pi ? i : pi, photos.length - 1);
+  pi = -1; afterPhotos(next);
+}
+$('pdel').onclick = () => removePhoto(pi);
 $('pprev').onclick = () => showPhoto((pi - 1 + photos.length) % photos.length);
 $('pnext').onclick = () => showPhoto((pi + 1) % photos.length);
 document.addEventListener('keydown', e => { if (P.mode !== 'photo' || /INPUT|TEXTAREA/.test(e.target.tagName) || !photos.length) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && pi >= 0) { e.preventDefault(); removePhoto(pi); return; }
   if (e.key === 'ArrowLeft') { e.preventDefault(); $('pprev').click(); } else if (e.key === 'ArrowRight') { e.preventDefault(); $('pnext').click(); } });
 $('pclear').onclick = () => { photos.forEach(p => p.tb && p.tb.close()); photos = []; pi = -1; if (pbmp) { pbmp.close(); pbmp = null; } afterPhotos(0); $('pcount').textContent = 'No photos yet'; resize(); setMode('photo'); };
 $('pfiles').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
@@ -902,10 +939,10 @@ async function renderStill(p){
   const bmp = await decodeFull(p, maxS);
   try {
     const [W, H] = outDims(bmp.width, bmp.height);
-    srcOverride = [bmp.width, bmp.height]; cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
+    srcOverride = [bmp.width, bmp.height]; xfUse = p.xf || XF0(); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
     filmFrame(0, bmp); draw(0);
     return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('could not encode')), 'image/jpeg', .92));
-  } finally { bmp.close(); srcOverride = null; }
+  } finally { bmp.close(); srcOverride = null; xfUse = null; }
 }
 /* ---------- zip (stored) ---------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -1008,6 +1045,53 @@ $('snap').addEventListener('click', async e => {
   catch (err) { $('enote').textContent = 'Could not develop that photo.'; }
   finally { fast = null; recording = false; resize(); }
 }, true);
+
+/* ---------- frame: move, scale, rotate, flip ---------- */
+const xpct = v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%';
+const XS = {
+  xS: {k: 's', fromSl: v => v / 100, show: v => Math.round(v * 100) + '%', parse: n => n / 100, lim: [.1, 5], def: 1},
+  xX: {k: 'x', fromSl: v => v / 100, show: xpct, parse: n => n / 100, lim: [-1, 1], def: 0},
+  xY: {k: 'y', fromSl: v => v / 100, show: xpct, parse: n => n / 100, lim: [-1, 1], def: 0},
+  xR: {k: 'r', fromSl: v => v, show: v => (+v.toFixed(1)) + '°', parse: n => n, lim: [-180, 180], def: 0}
+};
+const clampX = (d, v) => Math.max(d.lim[0], Math.min(d.lim[1], v));
+function renderXf(){
+  const X = curXf(), on = !!X; $('xf').querySelectorAll('input,button').forEach(e => e.disabled = !on);
+  const Y = X || XF0();
+  for (const id in XS) { const d = XS[id], v = Y[d.k]; $(id).value = id === 'xS' ? v * 100 : id === 'xR' ? v : v * 100; const n = $(id + 'v'); if (document.activeElement !== n) n.value = d.show(v); }
+  $('xH').setAttribute('aria-pressed', Y.h); $('xV').setAttribute('aria-pressed', Y.v);
+  $('xinfo').textContent = !on ? 'Add a photo to frame it' : P.mode === 'photo' ? 'For this photo · drag it to move' : 'Drag the picture to move it';
+}
+for (const id in XS) {
+  const d = XS[id], sl = $(id), n = $(id + 'v');
+  sl.addEventListener('input', () => { const X = curXf(); if (!X) return; X[d.k] = d.fromSl(+sl.value); renderXf(); });
+  sl.addEventListener('dblclick', () => { const X = curXf(); if (!X) return; X[d.k] = d.def; renderXf(); });
+  n.addEventListener('focus', () => { n.select(); n.dataset.fresh = '1'; });
+  n.addEventListener('mouseup', e => { if (n.dataset.fresh) { e.preventDefault(); n.select(); delete n.dataset.fresh; } });
+  const commit = () => { const X = curXf(); const m = String(n.value).replace(',', '.').match(/-?\d+(\.\d+)?/); if (X && m) X[d.k] = clampX(d, d.parse(+m[0])); renderXf(); };
+  n.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { commit(); n.blur(); } else if (e.key === 'Escape') { n.blur(); renderXf(); } });
+  n.addEventListener('change', commit); n.addEventListener('blur', () => setTimeout(renderXf, 0));
+}
+const xwrap = r => { r = ((r + 180) % 360 + 360) % 360 - 180; return r === -180 ? 180 : r; };
+const xdo = fn => () => { const X = curXf(); if (!X) return; fn(X); renderXf(); };
+$('xH').onclick = xdo(X => X.h = !X.h); $('xV').onclick = xdo(X => X.v = !X.v);
+$('xL').onclick = xdo(X => X.r = xwrap(X.r - 90)); $('xRr').onclick = xdo(X => X.r = xwrap(X.r + 90));
+$('xZ').onclick = xdo(X => Object.assign(X, XF0()));
+/* drag the picture to move it (not while comparing before/after) */
+let xDrag = null;
+cv.addEventListener('pointerdown', e => {
+  if (cmpOn || e.button) return; const X = curXf(); if (!X || (P.mode !== 'photo' && !hasVid)) return;
+  const r = cv.getBoundingClientRect(), k = Math.min(r.width / cv.width, r.height / cv.height);
+  xDrag = {x: e.clientX, y: e.clientY, X0: X.x, Y0: X.y, X, w: cv.width * k, h: cv.height * k, moved: false};
+});
+cv.addEventListener('pointermove', e => {
+  const d = xDrag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.moved && Math.hypot(dx, dy) < 4) return; d.moved = true;
+  d.X.x = Math.max(-1, Math.min(1, d.X0 + dx / d.w)); d.X.y = Math.max(-1, Math.min(1, d.Y0 - dy / d.h)); renderXf();
+});
+const xEnd = () => { xDrag = null; };
+cv.addEventListener('pointerup', xEnd); cv.addEventListener('pointercancel', xEnd);
+const syncMv = () => $('vf').classList.toggle('mv', !cmpOn); syncMv(); $('cmp').addEventListener('click', syncMv);
 setMode(P.mode);
 
 }
