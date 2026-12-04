@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super 8 Filter Pro</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a 1970s home-movie camera, handled — tactile, warm, quietly precise
+   IDEA: the app is the camera body: black housing, brushed-aluminium side plate, orange indicator window
+   PICTURE: the live filtered frame itself, large, inside a black viewfinder with gate edges
+   COLOUR and TYPE: matte black + aluminium + one orange accent; Archivo condensed like camera badge lettering
+   LAYOUT: viewfinder left/top with transport under it, aluminium control plate beside it; stacks below 900px */
+:root{color-scheme:dark;--bg:#141416;--body:#1d1d20;--ink:#ece9e4;--dim:#9c9891;--plate:#c9cacd;--pink:#141414;--pdim:#4a4a4e;--acc:#f2911b;--line:#2c2c30}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px max(4vw,16px) 14px}
+h1{margin:0;font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:800;font-stretch:70%;letter-spacing:-.01em;display:flex;align-items:center;gap:14px}
+h1 i{display:inline-block;width:16px;height:30px;border-radius:3px;background:var(--acc);box-shadow:inset 0 0 0 2px #0004,0 0 18px #f2911b55}
+.top p{margin:2px 0 0;color:var(--dim);font-size:15px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #3a3a3f;background:#26262a;color:var(--ink);cursor:pointer;font-weight:600}
+.btn:hover{background:#2f2f34}.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a1209}.btn.pri:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:0 max(4vw,16px) 28px;max-width:1500px;margin:auto}
+.stage{align-self:start;background:var(--body);border-radius:14px;padding:14px;border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.vf{position:relative;background:#050505;border-radius:10px;display:grid;place-items:center;min-height:300px;overflow:hidden;box-shadow:inset 0 0 0 1px #000,inset 0 0 40px #000}
+#cv{display:block;max-width:100%;max-height:68vh;touch-action:none}
+.chip{position:absolute;left:12px;bottom:12px;background:#000b;border:1px solid #ffffff22;padding:6px 12px;border-radius:99px;font-size:13px;color:#ddd;pointer-events:none}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:#f2911b22;border:2px dashed var(--acc);border-radius:10px;font-weight:700;font-size:20px}
+.vf.over .drop{display:grid}
+.ov{position:absolute;inset:0;display:none;place-items:center;background:#000d;padding:16px}
+.ov.on{display:grid}
+.card{background:var(--body);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(520px,100%);display:grid;gap:12px;text-align:center}
+.card video{width:100%;border-radius:6px;background:#000;max-height:46vh}
+.bar{height:8px;border-radius:9px;background:#333;overflow:hidden}.bar b{display:block;height:100%;width:0;background:var(--acc)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tr{display:flex;align-items:center;gap:12px}
+.tr .btn{width:44px;padding:0;flex:none}
+.tr input{flex:1}
+.time{font-variant-numeric:tabular-nums;color:var(--dim);font-size:14px;white-space:nowrap}
+input[type=range]{accent-color:var(--acc);height:28px;width:100%}
+.plate{border-radius:14px;padding:18px;color:var(--pink);background:linear-gradient(180deg,#dcdde0,#b4b6ba);position:relative;overflow:hidden;align-self:start}
+.plate::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff10 0 1px,#0000000a 1px 3px);pointer-events:none}
+.plate>*{position:relative}
+.plate h2{margin:16px 0 8px;font-size:13px;font-weight:700;color:var(--pdim)}
+.plate h2:first-child{margin-top:0}
+.brands{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.brands button{flex:1 1 auto;min-height:34px;border:1px solid #0002;border-radius:7px;background:#ffffff40;color:var(--pink);font-weight:700;font-size:13px;cursor:pointer;padding:0 8px}
+.brands button.on{background:var(--acc);border-color:var(--acc);color:#1a1209}
+.stocks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stocks button{min-height:56px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #0002;background:#ffffff55;cursor:pointer;color:var(--pink);line-height:1.2}
+.stocks button b{display:block;font-size:15px;font-stretch:80%}
+.stocks button span{font-size:13px;color:var(--pdim)}
+.stocks button.on{background:#141414;color:#f4f1ec;border-color:#141414}.stocks button.on span{color:#f2b56b}
+.sl{display:grid;grid-template-columns:116px minmax(0,1fr) 34px;align-items:center;gap:8px;font-size:15px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--pdim)}
+.seg{display:flex;background:#0000001a;border-radius:8px;padding:3px;gap:3px;margin-bottom:8px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--pink);font-weight:600;font-size:14px;padding:0 6px}
+.seg button.on{background:#141414;color:#fff}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#141414}
+.acts{display:grid;gap:8px;margin-top:18px}
+.acts .btn{width:100%}
+.plate .btn:not(.pri){background:#141414;border-color:#141414;color:#f4f1ec}
+.note{font-size:13px;color:var(--pdim);margin:10px 0 0}
+.foot{padding:0 max(4vw,16px) 30px;max-width:1500px;margin:auto;color:var(--dim);font-size:14px}
+.vid{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.err{color:#ff9f86}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.plate{align-self:stretch}}
+@media(max-width:420px){.sl{grid-template-columns:96px minmax(0,1fr) 30px}}
+
+.mode{margin:0;min-width:180px;background:#26262a;border:1px solid #3a3a3f}.mode button{color:var(--ink);min-height:38px}.mode button.on{background:var(--acc);color:#1a1209}
+body.photo .vonly{display:none!important}body:not(.photo) .ponly{display:none!important}
+.dbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
+.dbar[hidden]{display:none!important}
+.dbar input[type=text]{flex:1 1 260px;min-width:0;height:40px;border-radius:8px;border:1px solid #3a3a3f;background:#141416;color:var(--ink);padding:0 10px;font:inherit;font-size:15px}
+.dbar input[type=text]:focus{border-color:var(--acc);outline:none}
+.chk2{display:flex;align-items:center;gap:6px;color:var(--ink)}.chk2 input{accent-color:var(--acc);width:18px;height:18px}
+.pbar2{display:flex;align-items:center;gap:8px}.pbar2 .btn{width:44px;padding:0;flex:none}
+.pstrip{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px 2px;min-height:76px;scroll-snap-type:x proximity}
+.pstrip .ph{flex:none;width:96px;height:66px;border-radius:6px;border:2px solid #0000;background:#2a2a2e;position:relative;overflow:hidden;cursor:pointer;scroll-snap-align:center;padding:0}
+.pstrip .ph.on{border-color:var(--acc)}
+.pstrip .ph canvas{width:100%;height:100%;object-fit:cover;display:block}
+.pstrip .ph span{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#eee;background:#000a;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.pempty{color:var(--dim);font-size:14px;align-self:center;padding:0 8px}
+.pinfo{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim);gap:10px}
+.linkb2{background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;min-height:32px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1><i></i>Super 8 Filter Pro</h1>
+    <p>Film looks for your videos and photos. Everything runs on your device.</p>
+  </div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="inst" hidden>Install as app</button>
+  <div class="seg mode" id="mode" role="tablist" aria-label="What to filter"><button data-v="video">Video</button><button data-v="photo">Photos</button></div>
+  <label class="btn pri vonly" style="display:inline-flex;align-items:center">Load footage<input id="file" type="file" accept="video/*" hidden></label>
+  <label class="btn pri ponly" style="display:inline-flex;align-items:center">Add photos<input id="pfiles" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.avif,.bmp" multiple hidden></label>
+  <label class="btn ponly" style="display:inline-flex;align-items:center">Add folder<input id="pdir" type="file" webkitdirectory multiple hidden></label></div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="vf" id="vf">
+      <canvas id="cv" width="960" height="720" aria-label="Filtered preview"></canvas>
+      <div class="chip" id="chip">Demo scene · drop your own footage anywhere here</div>
+      <div class="drop">Drop videos, photos or folders</div>
+      <div class="ov" id="ov"><div class="card" id="card"></div></div>
+    </div>
+    <div class="dbar ponly" id="dbar" hidden>
+      <label for="dpath">Folder on this computer</label>
+      <input id="dpath" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. C:\Users\you\Pictures\Trip  or  ~/Pictures/Trip">
+      <label class="chk2"><input type="checkbox" id="dsub" checked> Include subfolders</label>
+      <button class="btn" id="dopen">Open folder</button>
+    </div>
+    <div class="pbar2 ponly">
+      <button class="btn" id="pprev" aria-label="Previous photo" disabled>‹</button>
+      <div class="pstrip" id="pstrip"><div class="pempty">Add photos or a folder, or drop them on the picture.</div></div>
+      <button class="btn" id="pnext" aria-label="Next photo" disabled>›</button>
+    </div>
+    <div class="pinfo ponly"><span id="pcount">No photos yet</span><button class="linkb2" id="pclear" hidden>Clear all</button></div>
+    <div class="tr vonly">
+      <button class="btn" id="play" disabled aria-label="Play">▶</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" disabled aria-label="Position">
+      <span class="time" id="time">0:00 / 0:00</span>
+      <button class="btn" id="cmp" style="width:auto;padding:0 14px" aria-pressed="false">Before / after</button>
+    </div>
+  </section>
+
+  <aside class="plate">
+    <h2>Film stock</h2>
+    <div class="brands" id="brands"></div>
+    <div class="stocks" id="stocks"></div>
+    <h2>Look</h2>
+    <div id="sliders"></div>
+    <h2>Camera</h2>
+    <div class="seg" id="speed"></div>
+    <div class="seg" id="fps"></div>
+    <div class="seg" id="aspect"></div>
+    <label class="chk"><input type="checkbox" id="gate"> Show film gate edges</label>
+    <h2>Sound</h2>
+    <div class="seg" id="audio"></div>
+    <div class="acts">
+      <button class="btn pri vonly" id="exp" disabled>Export video</button>
+      <button class="btn pri ponly" id="pzip" disabled>Save all photos (.zip)</button>
+      <button class="btn ponly" id="pbeside" hidden disabled>Save next to originals (-filterpro)</button>
+      <button class="btn ponly" id="pnew" hidden disabled>Save to a new FilterPro folder</button>
+      <button class="btn" id="snap">Save still frame</button>
+      <button class="btn" id="reset" style="background:none;color:#141414;border-color:#0003">Reset to stock defaults</button>
+    </div>
+    <p class="note" id="enote">Export renders frame by frame to .mp4, usually faster than real time. Sound speeds up with the picture, like a projector.</p>
+  </aside>
+</main>
+<p class="foot">The look: sped-up 18→24 motion, choppy frame cadence, a soft lens with red/blue fringing, lifted warm blacks, gate weave, exposure flicker, grain that lives in the midtones, red halation around highlights, dust and scratches, and a rounded 4:3 gate.</p>
+<video id="vid" class="vid" playsinline></video>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const BRANDS = [['cine','Super 8 & cine'],['kodak','Kodak'],['fuji','Fujifilm'],['lomo','Lomography'],['more','Ilford & more']];
+const PHOTO = {fps:0, speed:1, gate:false, aspect:'32', weave:0, flicker:0, dust:.04, fringe:.1, soft:.25, vig:.25, leak:0, halo:.2, expo:.55, grain:.35, sat:.5};
+const CINE = {fps:18, speed:1.333, gate:true, sat:.5};
+const ph = (o) => Object.assign({}, PHOTO, o);
+const ID3 = [[1,0,0],[0,1,0],[0,0,1]];
+const STOCKS = [
+  {b:'cine', name:'Super 8 scan', sub:'Matched to real reels', d:{...CINE, expo:.6,grain:.35,soft:.6,fringe:.5,weave:.55,flicker:.4,halo:.45,vig:.4,dust:.3,leak:.1}},
+  {b:'cine', name:'Kodachrome 40', sub:'Super 8: warm, punchy reds', d:{...CINE, expo:.55,grain:.4,soft:.5,fringe:.4,weave:.5,flicker:.4,halo:.35,vig:.45,dust:.3,leak:0}},
+  {b:'cine', name:'Ektachrome 160', sub:'Super 8: cool, bluer shadows', d:{...CINE, expo:.55,grain:.6,soft:.55,fringe:.45,weave:.5,flicker:.45,halo:.3,vig:.4,dust:.3,leak:0}},
+  {b:'cine', name:'Faded home movie', sub:'50 years in a shoebox', d:{...CINE, expo:.55,grain:.65,soft:.7,fringe:.6,weave:.6,flicker:.55,halo:.45,vig:.6,dust:.55,leak:.25}},
+  {b:'cine', name:'Tri-X B&W', sub:'Contrasty reversal', d:{...CINE, expo:.5,grain:.7,soft:.5,fringe:0,weave:.5,flicker:.5,halo:.15,vig:.55,dust:.45,leak:0}},
+  /* Kodak */
+  {b:'kodak', name:'Portra 400', sub:'Warm skin, soft contrast, pastel', d:ph({expo:.58,grain:.3}),
+    g:{gam:[1.03,1.01,.97],con:.12,sat:.88,blk:[.06,.05,.045],wht:[.97,.95,.9],sh:[0,.005,.012],hi:[.02,.008,-.02],m:[[1,.02,0],[0,.97,.03],[0,.03,.97]],gs:.75}},
+  {b:'kodak', name:'Gold 200', sub:'Golden, sunny, nostalgic', d:ph({grain:.35}),
+    g:{gam:[1.05,1.01,.93],con:.3,sat:1.12,blk:[.045,.035,.02],wht:[1,.96,.84],sh:[.01,0,-.01],hi:[.03,.015,-.03],gs:.8}},
+  {b:'kodak', name:'Ektar 100', sub:'Vivid colour, very fine grain', d:ph({grain:.15,soft:.2}),
+    g:{gam:[1,1,1.02],con:.35,sat:1.32,blk:[.02,.02,.025],wht:[.98,.97,.96],sh:[0,0,.01],gs:.5}},
+  {b:'kodak', name:'UltraMax 400', sub:'Warm, contrasty everyday film', d:ph({grain:.45}),
+    g:{gam:[1.04,1,.95],con:.3,sat:1.15,blk:[.05,.04,.035],wht:[.99,.95,.86],sh:[.005,0,.005],hi:[.02,.01,-.02],gs:.9}},
+  {b:'kodak', name:'Kodachrome 64', sub:'Slide film: deep, rich, classic', d:ph({grain:.2,vig:.3}),
+    g:{gam:[1.03,1,.95],con:.45,sat:1.2,blk:[.01,.01,.015],wht:[.97,.94,.86],sh:[0,0,.01],hi:[.015,.005,-.02],gs:.6}},
+  /* Fujifilm */
+  {b:'fuji', name:'Superia 400', sub:'Cool greens, punchy everyday', d:ph({grain:.4}),
+    g:{gam:[.99,1.02,1],con:.3,sat:1.1,blk:[.03,.045,.04],wht:[.96,.97,.95],sh:[-.01,.02,0],hi:[0,.01,-.01],m:[[1,0,0],[-.02,1.05,-.03],[0,0,1]],gs:.9}},
+  {b:'fuji', name:'Velvia 50', sub:'Slide film: extreme saturation', d:ph({grain:.12,soft:.18,vig:.3}),
+    g:{gam:[1,1,1.03],con:.5,sat:1.55,blk:[0,0,.01],wht:[.97,.97,.95],sh:[0,0,.015],gs:.45}},
+  {b:'fuji', name:'Pro 400H', sub:'Airy pastels, minty greens', d:ph({expo:.62,grain:.3}),
+    g:{gam:[.98,1.02,1.02],con:-.1,sat:.85,blk:[.08,.09,.09],wht:[.98,.99,.98],sh:[-.01,.012,.02],hi:[-.005,.008,0],gs:.75}},
+  {b:'fuji', name:'C200', sub:'Cool, a little green, budget classic', d:ph({grain:.4}),
+    g:{gam:[.99,1.01,1],con:.25,sat:1,blk:[.035,.045,.04],wht:[.96,.97,.95],sh:[-.01,.015,.01],gs:.85}},
+  {b:'fuji', name:'Neopan Acros 100', sub:'Smooth, fine-grain black & white', d:ph({grain:.2}),
+    g:{m:[[.25,.65,.1],[.25,.65,.1],[.25,.65,.1]],con:.3,blk:[.03,.03,.03],wht:[.95,.95,.95],gs:.45}},
+  /* Lomography */
+  {b:'lomo', name:'Lomo Color 400', sub:'Bold colour, dark corners', d:ph({grain:.5,vig:.85,leak:.25,soft:.35}),
+    g:{gam:[1.02,1,.97],con:.45,sat:1.35,blk:[.02,.015,.02],wht:[.99,.96,.9],sh:[0,0,.02],hi:[.02,.01,-.02],gs:1}},
+  {b:'lomo', name:'LomoChrome Purple', sub:'Greens turn purple, blues turn teal', d:ph({grain:.45,vig:.5}),
+    g:{m:[[.9,.45,0],[.1,.1,.7],[0,.7,.4]],con:.3,sat:1.15,blk:[.03,.02,.04],wht:[.97,.95,.97],gs:.9}},
+  {b:'lomo', name:'Redscale', sub:'Film loaded backwards: reds & oranges', d:ph({grain:.5,vig:.55}),
+    g:{m:[[.45,.6,.25],[.25,.45,.1],[.05,.1,.1]],con:.35,blk:[.04,.01,0],wht:[1,.85,.55],gs:1}},
+  {b:'lomo', name:'Cross-processed', sub:'Slide film in C-41: wild contrast', d:ph({grain:.45,vig:.6}),
+    g:{gam:[1,1.02,.95],con:.5,sat:1.3,blk:[0,.02,.08],wht:[1,1,.8],sh:[-.02,0,.06],hi:[.04,.06,-.08],gs:.8}},
+  /* Ilford & others */
+  {b:'more', name:'Ilford HP5 Plus', sub:'Classic gritty black & white', d:ph({grain:.55,soft:.3}),
+    g:{m:[[.3,.59,.11],[.3,.59,.11],[.3,.59,.11]],con:.35,blk:[.03,.03,.03],wht:[.95,.95,.95],gs:1}},
+  {b:'more', name:'Agfa Vista 200', sub:'Saturated reds and blues', d:ph({grain:.35}),
+    g:{gam:[1.01,.99,1.02],con:.3,sat:1.22,blk:[.03,.02,.035],wht:[.97,.95,.97],sh:[.01,-.01,.02],hi:[.01,0,0],gs:.85}},
+  {b:'more', name:'CineStill 800T', sub:'Tungsten night film, red glow on lights', d:ph({grain:.45,halo:.7}),
+    g:{gam:[.95,1,1.1],con:.28,sat:1.05,blk:[.03,.04,.065],wht:[.9,.95,1],sh:[-.025,0,.05],hi:[-.01,0,.02],hm:1,gs:.85}}
+];
+const SL = [['expo','Exposure'],['sat','Saturation'],['soft','Softness'],['fringe','Color fringing'],['grain','Grain'],['weave','Gate weave'],['flicker','Flicker'],['halo','Halation'],['vig','Vignette'],['dust','Dust & scratches'],['leak','Light leak']];
+let P = Object.assign({stock:0,fps:18,speed:1.333,aspect:'43',gate:true,audio:'orig',sat:.5,brand:'cine'}, STOCKS[0].d);
+try { const s = JSON.parse(localStorage.getItem('s8f2')); if (s && typeof s === 'object') P = Object.assign(P, s); } catch (e) {}
+const save = () => { try { localStorage.setItem('s8f2', JSON.stringify(P)); } catch (e) {} };
+
+/* ---------- UI ---------- */
+function renderStocks() {
+  if (!STOCKS[P.stock]) P.stock = 0;
+  if (!BRANDS.some(b => b[0] === P.brand)) P.brand = STOCKS[P.stock].b;
+  $('brands').innerHTML = BRANDS.map(([v,l]) => `<button data-v="${v}" class="${P.brand===v?'on':''}">${l}</button>`).join('');
+  $('stocks').innerHTML = STOCKS.map((s,i) => s.b !== P.brand ? '' : `<button data-i="${i}" class="${P.stock===i?'on':''}"><b>${s.name}</b><span>${s.sub}</span></button>`).join('');
+}
+const slOut = (k, v) => k === 'sat' ? (v > 50 ? '+' : '') + ((v - 50) * 2) : String(v);
+function renderSliders() {
+  $('sliders').innerHTML = SL.map(([k,l]) => `<label class="sl"${k==='sat'?' title="Double-click to reset"':''}><span>${l}</span><input type="range" min="0" max="100" data-k="${k}" value="${Math.round(P[k]*100)}"><output>${slOut(k, Math.round(P[k]*100))}</output></label>`).join('');
+}
+function seg(id, key, opts) {
+  $(id).innerHTML = opts.map(([v,l]) => `<button data-v="${v}" class="${String(P[key])===String(v)?'on':''}">${l}</button>`).join('');
+  $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    P[key] = typeof P[key] === 'number' ? Number(b.dataset.v) : b.dataset.v; save(); seg(id, key, opts); onChange(key); };
+}
+const segs = () => {
+  seg('fps','fps',[[18,'18 fps'],[24,'24 fps'],[0,'Original']]);
+  seg('speed','speed',[[1,'Real time'],[1.333,'Sped up (18→24)'],[1.6,'Extra fast']]);
+  seg('aspect','aspect',[['43','4:3 frame'],['32','3:2 (35mm photo)'],['orig','Keep original']]);
+  seg('audio','audio',[['orig','Original'],['lofi','Lo-fi'],['mute','Silent']]);
+};
+function renderAll(){ renderStocks(); renderSliders(); segs(); $('gate').checked = !!P.gate; }
+renderAll();
+$('brands').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.brand = b.dataset.v; save(); renderStocks(); };
+$('stocks').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  P.stock = +b.dataset.i; P.brand = STOCKS[P.stock].b; Object.assign(P, STOCKS[P.stock].d); save(); renderAll(); onChange('aspect'); onChange('speed'); };
+$('sliders').oninput = e => { const k = e.target.dataset.k; if (!k) return; P[k] = e.target.value/100; e.target.nextElementSibling.textContent = slOut(k, +e.target.value); save(); };
+$('sliders').addEventListener('dblclick', e => { if (e.target.dataset && e.target.dataset.k === 'sat') { P.sat = .5; e.target.value = 50; e.target.nextElementSibling.textContent = '0'; save(); } });
+$('gate').onchange = e => { P.gate = e.target.checked; save(); };
+$('reset').onclick = () => { Object.assign(P, STOCKS[P.stock].d); save(); renderAll(); onChange('aspect'); onChange('speed'); };
+function onChange(k){ if (k==='aspect') resize(); if (k==='audio') route(); if (k==='speed') vid.playbackRate = P.speed; }
+
+/* ---------- WebGL ---------- */
+const cv = $('cv');
+const gl = cv.getContext('webgl', {preserveDrawingBuffer:true, premultipliedAlpha:false});
+const VS = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}`;
+const FS = `precision highp float;
+varying vec2 v;
+uniform sampler2D T;uniform vec2 R,V,off;
+uniform float seed,tm,rot,flick,grain,halo,soft,vig,gate,split,leak,stock,fringe,expo,pg,gCon,gSat,hm,gs,sat;uniform vec3 gBlk,gWht,gGam,gSh,gHi;uniform mat3 gM;
+uniform vec4 dust[8];uniform vec4 scr[2];
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec2 mapUV(vec2 u){float ca=R.x/R.y,va=V.x/V.y;vec2 s=vec2(1.);if(ca>va)s.y=va/ca;else s.x=ca/va;return (u-.5)*s+.5;}
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+vec3 grade(vec3 c,vec3 lift,vec3 gm,vec3 gain,float con,float s){
+  c=c*gain+lift*(1.-c);c=pow(max(c,0.),1./gm);c=clamp(c,0.,1.);
+  c=mix(c,c*c*(3.-2.*c),con);float l=lum(c);return mix(vec3(l),c,s);}
+void main(){
+  vec2 uv=v;
+  if(uv.x<split){vec3 o=texture2D(T,mapUV(uv)).rgb;float ln=step(abs(uv.x-split)*R.x,1.5);gl_FragColor=vec4(mix(o,vec3(.95,.57,.1),ln),1.);return;}
+  float ca=R.x/R.y;
+  vec2 p=uv-.5;float cr=cos(rot),sr=sin(rot);p=vec2(cr*p.x-sr*p.y*1./ca,sr*p.x*ca+cr*p.y);p+=off;
+  p*=mix(.965,1.07,gate);
+  vec2 fu=p+.5;
+  vec2 q=abs(p)*vec2(ca,1.);float r=.045;vec2 hx=vec2(.5*ca,.5);
+  float d=length(max(q-(hx-r),0.))-r;
+  float mask=mix(1.,1.-smoothstep(-.006,.002,d),gate);
+  vec2 tu=mapUV(fu);
+  float ca2=R.x/R.y;vec2 sc=vec2(1.);if(ca2>V.x/V.y)sc.y=(V.x/V.y)/ca2;else sc.x=ca2/(V.x/V.y);
+  vec2 hu=vec2(1./ca2,1.)*sc;
+  float rad=.0008+soft*.0075;float r0=h(gl_FragCoord.xy+seed)*6.283;
+  vec2 cdir=vec2(1.,-.3)+(fu-.5)*1.6;vec2 cao=cdir*fringe*.0032*hu;
+  vec3 c=vec3(0.);
+  for(int i=0;i<16;i++){float fi=float(i);float rr=sqrt((fi+.5)/16.)*rad;float a=fi*2.39996+r0;
+    vec2 o=vec2(cos(a),sin(a))*rr*hu;
+    c.r+=texture2D(T,tu+o+cao).r;c.g+=texture2D(T,tu+o).g;c.b+=texture2D(T,tu+o-cao).b;}
+  c/=16.;
+  vec3 hb=vec3(0.);bool bx=hm>.5;float hr=bx?.01+.02*halo:.006+.014*halo;
+  for(int i=0;i<8;i++){float a=float(i)*.785398+r0;vec3 s1=texture2D(T,tu+vec2(cos(a),sin(a))*hr*hu).rgb;
+    if(bx){vec3 s2=texture2D(T,tu+vec2(cos(a+.39),sin(a+.39))*hr*.5*hu).rgb;
+      hb+=s1*clamp((max(lum(s1),max(max(s1.r,s1.g),s1.b)*.85)-.8)/.18,0.,1.)+s2*clamp((max(lum(s2),max(max(s2.r,s2.g),s2.b)*.85)-.8)/.18,0.,1.);}
+    else hb+=s1;}
+  hb/=bx?16.:8.;
+  if(bx){float m=max(max(hb.r,hb.g),hb.b);c+=(hb*.45+vec3(1.,.22,.08)*m*.8)*halo*.9;}
+  else{float br=clamp((lum(hb)-.6)/.4,0.,1.);c+=vec3(1.,.36,.14)*br*br*halo*.5;}
+  c*=flick*expo;
+  if(pg>.5){c=clamp(gM*c,0.,1.);c=pow(c,1./gGam);
+    c=gCon>=0.?mix(c,c*c*(3.-2.*c),gCon):mix(c,vec3(.5)+(c-.5)*.6,-gCon);
+    float gl0=lum(c);c+=gSh*(1.-smoothstep(0.,.55,gl0))+gHi*smoothstep(.45,1.,gl0);
+    gl0=lum(c);c=mix(vec3(gl0),c,gSat);c=mix(gBlk,gWht,clamp(c,0.,1.));}
+  else if(stock<.5){c=grade(c,vec3(0.),vec3(1.03,1.,.96),vec3(1.),.32,1.);c=mix(vec3(.10,.072,.025),vec3(.86,.87,.82),c);}
+  else if(stock<1.5){c=grade(c,vec3(.04,.025,.005),vec3(1.03,1.,.94),vec3(1.0,.95,.84),.45,1.22);}
+  else if(stock<2.5){c=grade(c,vec3(.02,.035,.06),vec3(.98,1.,1.05),vec3(.95,.95,.97),.36,1.08);}
+  else if(stock<3.5){c=grade(c,vec3(.12,.075,.07),vec3(1.06,.98,.9),vec3(.98,.9,.74),.28,.74);c+=vec3(.035,0.,.025)*(1.-lum(c));}
+  else{float l=lum(c);l=l*1.0+.025;l=mix(l,l*l*(3.-2.*l),.85);c=l*vec3(1.02,1.,.955);}
+  {float ls=lum(c);c=clamp(mix(vec3(ls),c,sat*2.),0.,1.);}
+  float vd=length((fu-.5)*vec2(1.,.92));c*=1.-vig*.85*smoothstep(.28,.78,vd);
+  float lk=leak*smoothstep(.95,0.,length((fu-vec2(1.08,.25+.25*sin(tm*.27)))*vec2(1.,1.3)));
+  c=1.-(1.-c)*(1.-vec3(1.,.42,.1)*lk*.9);
+  vec2 gc=floor(gl_FragCoord.xy/(1.+gs*R.y/720.));
+  float n=h(gc+seed*97.1)+h(gc*1.37+seed*31.7)-1.;
+  float l=lum(c);float amt=grain*.2*(.35+.65*(1.-abs(l*2.-1.)));
+  c+=n*amt+vec3(h(gc+seed*7.),h(gc+seed*11.),h(gc+seed*13.))*amt*.25-amt*.125;
+  for(int i=0;i<8;i++){vec4 D=dust[i];if(D.z>0.){vec2 dp=(fu-D.xy)*vec2(ca,1.);
+    float sh=length(dp*vec2(1.,1.+abs(D.w)*1.5));float k=1.-smoothstep(D.z*.4,D.z,sh);
+    c=mix(c,D.w>0.?vec3(.96,.94,.88):vec3(.02),k*.85);}}
+  for(int i=0;i<2;i++){vec4 S=scr[i];if(S.w>0.){float k=1.-smoothstep(0.,S.y,abs(fu.x-S.x));
+    k*=.55+.45*h(vec2(floor(fu.y*30.),seed));c=mix(c,vec3(.92,.9,.82),k*S.z);}}
+  c=clamp(c,0.,1.)*mask;
+  gl_FragColor=vec4(c,1.);}`;
+let U = {}, tex, ok = !!gl;
+function sh(t, s){ const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o);
+  if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+if (ok) try {
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  const al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+  'T R V off seed tm rot flick grain halo soft vig gate split leak stock fringe expo pg gCon gSat hm gs sat gBlk gWht gGam gSh gHi gM'.split(' ').forEach(n => U[n] = gl.getUniformLocation(pr, n));
+  U.dust = gl.getUniformLocation(pr, 'dust[0]'); U.scr = gl.getUniformLocation(pr, 'scr[0]');
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER, gl.LINEAR],[gl.TEXTURE_MAG_FILTER, gl.LINEAR]]
+    .forEach(([k,v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+} catch (e) { ok = false; $('chip').innerHTML = '<span class="err">This browser could not start WebGL: </span>' + String(e.message).replace(/[<>&]/g,''); }
+if (!gl) $('chip').textContent = 'WebGL is not available in this browser.';
+
+/* ---------- demo source ---------- */
+const demo = document.createElement('canvas'); demo.width = 960; demo.height = 720;
+const dx = demo.getContext('2d');
+function drawDemo(t){
+  const W = 960, H = 720, g = dx.createLinearGradient(0,0,0,H*.62);
+  g.addColorStop(0,'#3d7fc4'); g.addColorStop(.7,'#9cc7e6'); g.addColorStop(1,'#f3dcb0');
+  dx.fillStyle = g; dx.fillRect(0,0,W,H);
+  const sx = 700, sy = 170, sg = dx.createRadialGradient(sx,sy,10,sx,sy,170);
+  sg.addColorStop(0,'#fffdf2'); sg.addColorStop(.25,'#fff3c8cc'); sg.addColorStop(1,'#fff3c800');
+  dx.fillStyle = sg; dx.fillRect(0,0,W,H);
+  dx.fillStyle = '#2f6e8f'; dx.fillRect(0,H*.62,W,H*.2);
+  for (let i=0;i<14;i++){ dx.fillStyle = '#ffffff'+(i%2?'55':'33'); dx.fillRect((i*97+t*30)%W - 40, H*.64+i*9, 80, 2); }
+  dx.fillStyle = '#e8cf98'; dx.beginPath(); dx.moveTo(0,H*.8); dx.quadraticCurveTo(W*.5,H*.74,W,H*.82); dx.lineTo(W,H); dx.lineTo(0,H); dx.fill();
+  const bx = (t*40)%(W+200)-100, by = H*.62 + Math.sin(t*2)*4;
+  dx.save(); dx.translate(bx,by); dx.rotate(Math.sin(t*1.6)*.05);
+  dx.fillStyle = '#7a2a1c'; dx.beginPath(); dx.moveTo(-50,0); dx.lineTo(50,0); dx.lineTo(36,16); dx.lineTo(-38,16); dx.fill();
+  dx.fillStyle = '#f7f3ea'; dx.beginPath(); dx.moveTo(0,-4); dx.lineTo(0,-110); dx.lineTo(44,-8); dx.fill();
+  dx.fillStyle = '#d9472b'; dx.beginPath(); dx.moveTo(-4,-4); dx.lineTo(-4,-90); dx.lineTo(-40,-8); dx.fill();
+  dx.restore();
+  dx.fillStyle = '#c0392b'; dx.fillRect(160, H*.86, 120, 70); dx.fillStyle = '#f1c40f'; dx.fillRect(300, H*.88, 70, 50);
+  dx.fillStyle = '#1e5aa8'; dx.beginPath(); dx.arc(560 + Math.sin(t*1.3)*120, H*.9 - Math.abs(Math.sin(t*3))*60, 22, 0, 7); dx.fill();
+}
+
+/* ---------- source + sizing ---------- */
+const vid = $('vid'); let hasVid = false;
+let pbmp = null, srcOverride = null;
+function srcSize(){ if (srcOverride) return srcOverride; if (P.mode === 'photo') return pbmp ? [pbmp.width, pbmp.height] : [960, 720]; return hasVid ? [vid.videoWidth || 960, vid.videoHeight || 720] : [960, 720]; }
+function resize(){
+  const [sw, sh2] = srcSize(); const h = Math.min(sh2, 1080);
+  const w = P.aspect === '43' ? h*4/3 : P.aspect === '32' ? h*1.5 : h*sw/sh2;
+  cv.width = Math.round(w/2)*2; cv.height = Math.round(h/2)*2;
+  if (ok) gl.viewport(0, 0, cv.width, cv.height);
+}
+resize();
+
+/* ---------- film frame state ---------- */
+let fast = null;
+const R = Math.random; let wx=0, wy=0, rt=0, fl=1, sd=0, dust = new Float32Array(32), scr = new Float32Array(8);
+const scrLife = [0,0];
+function filmFrame(t, src){
+  sd = R(); wx = wx*.6 + (R()-.5)*P.weave*.005; wy = wy*.6 + (R()-.5)*P.weave*.011; rt = (R()-.5)*P.weave*.003;
+  fl = 1 + (R()-.5)*P.flicker*.13 + (R() < P.flicker*.04 ? .08 : 0);
+  for (let i=0;i<8;i++){ const o=i*4;
+    if (R() < P.dust*.32){ dust[o]=R(); dust[o+1]=R(); dust[o+2]=.002+R()*R()*.012; dust[o+3]=(R()<.8?-1:1)*(.2+R()*2.5); } else dust[o+2]=0; }
+  for (let i=0;i<2;i++){ const o=i*4;
+    if (scrLife[i] > 0){ scrLife[i]--; scr[o] += (R()-.5)*.0015; if (!scrLife[i]) scr[o+3]=0; }
+    else if (R() < P.dust*.012){ scrLife[i] = 15+R()*70|0; scr[o]=.1+R()*.8; scr[o+1]=.0007+R()*.0012; scr[o+2]=.25+R()*.4; scr[o+3]=1; } }
+  if (!ok) return;
+  if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  else if (P.mode === 'photo') { if (pbmp) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pbmp); else { drawDemo(t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, demo); } }
+  else if (hasVid){ if (vid.readyState >= 2) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vid); }
+  else { drawDemo(t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, demo); }
+}
+let split = 0, last = 0, t0 = performance.now();
+function draw(t){
+  if (!ok) return; const [sw, sh2] = srcSize();
+  gl.uniform1i(U.T, 0); gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.V, sw, sh2); gl.uniform2f(U.off, wx, wy);
+  const f = {seed:sd, tm:t, rot:rt, flick:fl, grain:P.grain, halo:P.halo, soft:P.soft, vig:P.vig, gate:P.gate?1:0, split:recording?0:split, leak:P.leak, stock:P.stock, fringe:P.fringe, expo:Math.pow(2,(P.expo-.5)*2)};
+  for (const k in f) gl.uniform1f(U[k], f[k]);
+  { const g = (STOCKS[P.stock] || {}).g || null, m = (g && g.m) || ID3, v3 = (u, x, d) => gl.uniform3fv(U[u], new Float32Array(x || d));
+    gl.uniform1f(U.pg, g ? 1 : 0); gl.uniform1f(U.gCon, g ? (g.con || 0) : 0); gl.uniform1f(U.gSat, g ? (g.sat == null ? 1 : g.sat) : 1);
+    gl.uniform1f(U.hm, g && g.hm ? 1 : 0); gl.uniform1f(U.gs, g ? (g.gs || 1) : 1); gl.uniform1f(U.sat, P.sat == null ? .5 : P.sat);
+    v3('gBlk', g && g.blk, [0,0,0]); v3('gWht', g && g.wht, [1,1,1]); v3('gGam', g && g.gam, [1,1,1]); v3('gSh', g && g.sh, [0,0,0]); v3('gHi', g && g.hi, [0,0,0]);
+    gl.uniformMatrix3fv(U.gM, false, new Float32Array([m[0][0], m[1][0], m[2][0], m[0][1], m[1][1], m[2][1], m[0][2], m[1][2], m[2][2]])); }
+  gl.uniform4fv(U.dust, dust); gl.uniform4fv(U.scr, scr);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function tick(now){
+  requestAnimationFrame(tick);
+  if (fast) return;
+  const t = (now - t0)/1000, step = P.fps ? 1000/P.fps : 0;
+  if (now - last >= step - 2){ last = step ? Math.max(last + step, now - step) : now; filmFrame(t); }
+  draw(t);
+  if (recording && hasVid && vid.duration) $('pbar').style.width = (vid.currentTime/vid.duration*100).toFixed(1)+'%';
+}
+requestAnimationFrame(tick);
+
+/* ---------- audio ---------- */
+let ac, hp, lp, out, dest;
+function ensureAudio(){
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const s = ac.createMediaElementSource(vid);
+    hp = ac.createBiquadFilter(); hp.type = 'highpass'; lp = ac.createBiquadFilter(); lp.type = 'lowpass';
+    out = ac.createGain(); dest = ac.createMediaStreamDestination();
+    s.connect(hp); hp.connect(lp); lp.connect(out); out.connect(ac.destination); out.connect(dest);
+  } catch (e) { ac = null; }
+  route();
+}
+function route(){
+  if (!ac){ vid.muted = P.audio === 'mute'; return; }
+  vid.muted = false; const lo = P.audio === 'lofi';
+  hp.frequency.value = lo ? 220 : 10; lp.frequency.value = lo ? 3800 : 22000; lp.Q.value = lo ? 1.2 : .7;
+  out.gain.value = P.audio === 'mute' ? 0 : 1;
+}
+
+/* ---------- loading ---------- */
+const fmt = s => isFinite(s) ? Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0') : '0:00';
+let fname = 'clip', curFile = null;
+function load(f){
+  if (P.mode === 'photo') { if (f && isImg(f)) return addPhotos([f]); setMode('video'); }
+  if (!f || !/^video\//.test(f.type)) { $('chip').textContent = 'That file is not a video. Try an .mp4, .mov or .webm.'; return; }
+  curFile = f;
+  fname = f.name.replace(/\.[^.]+$/,'').slice(0,60) || 'clip';
+  ensureAudio();
+  if (vid.src) URL.revokeObjectURL(vid.src);
+  vid.src = URL.createObjectURL(f); vid.loop = true;
+  vid.onloadedmetadata = () => {
+    hasVid = true; resize(); vid.preservesPitch = false; vid.playbackRate = P.speed;
+    $('chip').textContent = f.name; ['play','scrub','exp'].forEach(i => $(i).disabled = false);
+    vid.play().catch(() => {});
+  };
+  vid.onerror = () => { $('chip').textContent = 'This browser cannot decode that video. H.264 .mp4 is the safest bet.'; };
+}
+$('file').onchange = e => load(e.target.files[0]);
+const vf = $('vf');
+vf.addEventListener('dragover', e => { e.preventDefault(); vf.classList.add('over'); });
+vf.addEventListener('dragleave', e => { if (e.target === vf || !vf.contains(e.relatedTarget)) vf.classList.remove('over'); });
+vf.addEventListener('drop', e => { e.preventDefault(); vf.classList.remove('over'); load(e.dataTransfer.files[0]); });
+document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => e.preventDefault());
+
+$('play').onclick = () => { ensureAudio(); vid.paused ? vid.play().catch(()=>{}) : vid.pause(); };
+vid.onplay = () => { $('play').textContent = '❚❚'; $('play').setAttribute('aria-label','Pause'); };
+vid.onpause = () => { $('play').textContent = '▶'; $('play').setAttribute('aria-label','Play'); };
+vid.ontimeupdate = () => { if (vid.duration){ $('scrub').value = vid.currentTime/vid.duration*1000; $('time').textContent = fmt(vid.currentTime)+' / '+fmt(vid.duration); } };
+$('scrub').oninput = e => { if (vid.duration) vid.currentTime = e.target.value/1000*vid.duration; };
+
+/* ---------- compare ---------- */
+let cmpOn = false;
+$('cmp').onclick = () => { cmpOn = !cmpOn; split = cmpOn ? .5 : 0; $('cmp').setAttribute('aria-pressed', cmpOn); $('cmp').classList.toggle('pri', cmpOn); };
+const setSplit = e => { if (!cmpOn) return; const r = cv.getBoundingClientRect(); split = Math.min(1, Math.max(0, (e.clientX - r.left)/r.width)); };
+cv.addEventListener('pointerdown', e => { setSplit(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (e.buttons) setSplit(e); });
+
+/* ---------- export ---------- */
+let downloads = null, recording = false, rec = null, lastBlob = null, lastExt = 'webm';
+const cap = async n => { for (let i = 0; i < 30 && !window.claude; i++) await new Promise(r => setTimeout(r, 100));
+  try { return window.claude ? await window.claude.use(n) : null; } catch (e) { return null; } };
+(async () => { downloads = await cap('downloads'); })();
+function drawIcon(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const rr = (X,Y,W,H,R) => { x.beginPath(); x.roundRect ? x.roundRect(X,Y,W,H,R) : x.rect(X,Y,W,H); };
+  rr(8,8,240,240,54); x.fillStyle = '#1d1d20'; x.fill();
+  const g = x.createLinearGradient(0,60,0,170); g.addColorStop(0,'#e4e5e8'); g.addColorStop(1,'#a9abaf');
+  rr(70,70,150,96,14); x.fillStyle = g; x.fill();
+  x.fillStyle = '#111'; x.fillRect(70,140,150,26);
+  x.fillStyle = '#f2911b'; rr(150,86,26,14,3); x.fill();
+  x.fillStyle = '#d8d9dc'; x.beginPath(); x.arc(64,118,40,0,7); x.fill();
+  x.fillStyle = '#0c0c0d'; x.beginPath(); x.arc(64,118,30,0,7); x.fill();
+  x.fillStyle = '#2a3b55'; x.beginPath(); x.arc(64,118,15,0,7); x.fill();
+  x.fillStyle = '#ffffff88'; x.beginPath(); x.arc(58,111,5,0,7); x.fill();
+  x.fillStyle = '#e8e6e1'; x.save(); x.translate(150,160); x.rotate(.18); rr(-14,0,30,62,8); x.fill(); x.restore();
+  return c.toDataURL('image/png');
+}
+(async () => {
+  const d = await cap('desktop'); if (!d) return;
+  if (d.app && d.app.dock) { d.app.dock.setIcon(drawIcon()).catch(() => {}); return; }
+  const b = $('inst');
+  const offer = st => {
+    if (st === 'opened' || st === 'cancelled') return;
+    const open = st === 'installed' && d.install.open;
+    if (open || st === 'available') { b.hidden = false; b.textContent = open ? 'Open app' : 'Install as app'; b.onclick = () => d.install[open ? 'open' : 'request']().then(offer, () => {}); }
+    else b.hidden = true;
+  };
+  offer(await d.install.state().catch(() => 'unavailable'));
+})();
+const ov = $('ov'), card = $('card');
+function showCard(html){ card.innerHTML = html; ov.classList.add('on'); }
+function hideCard(){ ov.classList.remove('on'); card.innerHTML = ''; }
+function pickMime(){
+  const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+}
+async function offerSave(blob, name){
+  if (!downloads) { return 'Saving files is not available in this view. Open the page in a desktop browser to save.'; }
+  try { await downloads.save({filename:name, data:blob}); return 'Saved.'; }
+  catch (e) { return e && e.code === 'declined' ? 'Save cancelled.' : 'Could not save (' + (e && e.code || 'error') + ').'; }
+}
+function readyCard(){
+  const url = URL.createObjectURL(lastBlob);
+  showCard(`<b>Your Super 8 cut is ready</b><video src="${url}" controls playsinline></video>
+    <div class="row"><button class="btn pri" data-a="save">Save .${lastExt}</button><button class="btn" data-a="x">Close</button></div><p class="time" id="smsg">${(lastBlob.size/1048576).toFixed(1)} MB</p>`);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const loadScript = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => rej(new Error('could not load the encoder library (are you offline?)')); document.head.appendChild(s); });
+async function libs(){
+  if (!window.MP4Box) await loadScript('https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js');
+  if (!window.Mp4Muxer) await loadScript('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js');
+}
+async function demux(buf){
+  const f = MP4Box.createFile(); let track = null, err = null; const samples = [];
+  f.onError = e => { err = new Error(String(e)); };
+  f.onReady = info => { track = info.videoTracks[0]; if (!track) return; f.setExtractionOptions(track.id, null, {nbSamples: 1e9}); f.start(); };
+  f.onSamples = (id, u, s) => { for (const x of s) samples.push(x); };
+  buf.fileStart = 0; f.appendBuffer(buf); f.flush();
+  if (err) throw err;
+  if (!track) throw new Error('this file is not an MP4/MOV video');
+  for (let i = 0; i < 100 && samples.length < track.nb_samples; i++) await sleep(20);
+  let desc;
+  for (const e of f.getTrackById(track.id).mdia.minf.stbl.stsd.entries) {
+    const box = e.avcC || e.hvcC || e.vpcC || e.av1C;
+    if (box) { const ds = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); box.write(ds); desc = new Uint8Array(ds.buffer, 8); break; }
+  }
+  const m = track.matrix || [65536,0,0,0,65536,0];
+  let rot = Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI); rot = ((rot % 360) + 360) % 360;
+  return {track, samples, desc, rot};
+}
+async function prepAudio(buf){
+  if (P.audio === 'mute' || !window.AudioEncoder) return null;
+  let ab; try { ab = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(buf.slice(0)); } catch (e) { return null; }
+  const sr = 48000, ch = Math.min(2, ab.numberOfChannels), len = Math.ceil(ab.duration / P.speed * sr);
+  const oc = new OfflineAudioContext(ch, len, sr), s = oc.createBufferSource(), lo = P.audio === 'lofi';
+  const h = oc.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = lo ? 220 : 10;
+  const l = oc.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lo ? 3800 : 22000; l.Q.value = lo ? 1.2 : .7;
+  s.buffer = ab; s.playbackRate.value = P.speed; s.connect(h); h.connect(l); l.connect(oc.destination); s.start();
+  const out = await oc.startRendering();
+  for (const [codec, id] of [['aac','mp4a.40.2'],['opus','opus']]) {
+    try { if ((await AudioEncoder.isConfigSupported({codec:id, sampleRate:sr, numberOfChannels:ch, bitrate:192000})).supported) return {out, codec, id, ch, sr}; } catch (e) {}
+  }
+  return null;
+}
+async function exportFast(){
+  const st = {cancel:false, closers:[]}; fast = st;
+  const msg = t => { const e = $('fmsg'); if (e) e.textContent = t; };
+  showCard(`<b>Exporting frame by frame…</b><div class="bar"><b id="pbar"></b></div><p class="time" id="fmsg">Reading your clip…</p><div class="row"><button class="btn" data-a="fcancel">Cancel</button></div>`);
+  vid.pause(); recording = true;
+  try {
+    await libs();
+    const buf = await curFile.arrayBuffer();
+    msg('Preparing sound…');
+    const aud = await prepAudio(buf);
+    if (st.cancel) return;
+    msg('Reading video…');
+    const {track, samples, desc, rot} = await demux(buf);
+    const dcfg = {codec: track.codec, codedWidth: track.video.width, codedHeight: track.video.height, description: desc};
+    if (!(await VideoDecoder.isConfigSupported(dcfg)).supported) throw new Error('this browser cannot decode ' + track.codec.split('.')[0].toUpperCase() + ' video');
+    const fps = P.fps || 30, W = cv.width, H = cv.height;
+    let ecfg = null;
+    for (const c of ['avc1.640028','avc1.4d0028','avc1.42e028','avc1.640033']) {
+      const cfg = {codec:c, width:W, height:H, bitrate:14e6, framerate:fps, avc:{format:'avc'}};
+      try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) { ecfg = cfg; break; } } catch (e) {}
+    }
+    if (!ecfg) throw new Error('this browser cannot encode H.264 at ' + W + '×' + H);
+    const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), fastStart: 'in-memory', firstTimestampBehavior: 'offset',
+      video: {codec:'avc', width:W, height:H, frameRate:fps},
+      audio: aud ? {codec:aud.codec, numberOfChannels:aud.ch, sampleRate:aud.sr} : undefined});
+    let err = null, wake = null; const q = [];
+    const enc = new VideoEncoder({output: (c, m) => muxer.addVideoChunk(c, m), error: e => err = e});
+    enc.configure(ecfg); st.closers.push(() => enc.state !== 'closed' && enc.close());
+    const dec = new VideoDecoder({output: f => { q.push(f); wake && wake(); }, error: e => { err = e; wake && wake(); }});
+    dec.configure(dcfg); st.closers.push(() => { dec.state !== 'closed' && dec.close(); q.forEach(f => f.close()); });
+    let si = 0, flushed = false, done = false;
+    const next = async () => {
+      while (!q.length) {
+        if (err) throw err;
+        if (si < samples.length) {
+          while (si < samples.length && dec.decodeQueueSize < 4) { const s = samples[si++];
+            dec.decode(new EncodedVideoChunk({type: s.is_sync ? 'key' : 'delta', timestamp: Math.round(1e6*s.cts/s.timescale), duration: Math.round(1e6*s.duration/s.timescale), data: s.data})); }
+          await new Promise(r => { wake = r; setTimeout(r, 15); });
+        } else if (!flushed) { flushed = true; dec.flush().then(() => { done = true; wake && wake(); }, e => { err = err || e; wake && wake(); }); }
+        else if (done) return null;
+        else await new Promise(r => { wake = r; setTimeout(r, 15); });
+      }
+      return q.shift();
+    };
+    const rc = document.createElement('canvas'), rx = rc.getContext('2d');
+    const PW = vid.videoWidth, PH = vid.videoHeight;
+    const paint = f => {
+      /* Match the browser player's shape exactly, so export never disagrees with the preview. */
+      const side = rot === 90 || rot === 270;
+      let TW = PW || (side ? f.displayHeight : f.displayWidth), TH = PH || (side ? f.displayWidth : f.displayHeight);
+      const k = Math.min(1, 1920 / Math.max(TW, TH)); TW = Math.max(2, Math.round(TW * k)); TH = Math.max(2, Math.round(TH * k));
+      if (rc.width !== TW || rc.height !== TH) { rc.width = TW; rc.height = TH; }
+      rx.save();
+      if (rot === 90) { rx.translate(TW, 0); rx.rotate(Math.PI/2); }
+      else if (rot === 180) { rx.translate(TW, TH); rx.rotate(Math.PI); }
+      else if (rot === 270) { rx.translate(0, TH); rx.rotate(-Math.PI/2); }
+      rx.drawImage(f, 0, 0, side ? TH : TW, side ? TW : TH); rx.restore();
+    };
+    const srcDur = vid.duration || (samples.reduce((a, s) => a + s.duration/s.timescale, 0));
+    const n = Math.max(1, Math.floor(srcDur / P.speed * fps));
+    let cur = await next(), nx = await next(); if (!cur) throw new Error('no video frames found');
+    const t0 = cur.timestamp, start = performance.now();
+    msg('Rendering…');
+    for (let k = 0; k < n; k++) {
+      if (st.cancel) return;
+      if (err) throw err;
+      const ts = t0 + k / fps * P.speed * 1e6;
+      while (nx && nx.timestamp <= ts) { cur.close(); cur = nx; nx = await next(); }
+      paint(cur); filmFrame(k / fps, rc); draw(k / fps);
+      const vf = new VideoFrame(cv, {timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps)});
+      enc.encode(vf, {keyFrame: k % (fps * 2) === 0}); vf.close();
+      while (enc.encodeQueueSize > 8) await sleep(2);
+      if (k % 5 === 0) {
+        const el = (performance.now() - start) / 1000, eta = el / (k + 1) * (n - k - 1);
+        $('pbar').style.width = ((k + 1) / n * 100).toFixed(1) + '%';
+        msg(`Frame ${k + 1} of ${n} · about ${fmt(eta)} left · ${(((k + 1) / fps) / Math.max(el, .001)).toFixed(1)}× real time`);
+        await sleep(0);
+      }
+    }
+    cur.close(); nx && nx.close();
+    while (nx = await next()) nx.close();
+    await enc.flush();
+    if (aud) {
+      msg('Encoding sound…');
+      const aenc = new AudioEncoder({output: (c, m) => muxer.addAudioChunk(c, m), error: e => err = e});
+      aenc.configure({codec: aud.id, sampleRate: aud.sr, numberOfChannels: aud.ch, bitrate: 192000});
+      const total = Math.min(aud.out.length, Math.ceil(n / fps * aud.sr)), N = 4096;
+      for (let i = 0; i < total; i += N) {
+        const m = Math.min(N, total - i), data = new Float32Array(m * aud.ch);
+        for (let c = 0; c < aud.ch; c++) data.set(aud.out.getChannelData(c).subarray(i, i + m), c * m);
+        const ad = new AudioData({format:'f32-planar', sampleRate:aud.sr, numberOfFrames:m, numberOfChannels:aud.ch, timestamp:Math.round(i / aud.sr * 1e6), data});
+        aenc.encode(ad); ad.close();
+        if (aenc.encodeQueueSize > 20) await sleep(1);
+      }
+      await aenc.flush(); aenc.close();
+      if (err) throw err;
+    }
+    muxer.finalize();
+    lastBlob = new Blob([muxer.target.buffer], {type:'video/mp4'}); lastExt = 'mp4';
+    readyCard();
+  } catch (e) {
+    if (st.cancel) return;
+    const m = String(e && e.message || e).replace(/[<>&]/g, '');
+    showCard(`<b>Fast export couldn't finish</b><p>${m.charAt(0).toUpperCase() + m.slice(1)}.</p><p class="time">The real-time export works with any video this browser can play.</p><div class="row"><button class="btn pri" data-a="rt">Use real-time export</button><button class="btn" data-a="x">Close</button></div>`);
+  } finally {
+    st.closers.forEach(c => { try { c(); } catch (e) {} });
+    if (fast === st) fast = null;
+    recording = false;
+    if (st.cancel) hideCard();
+  }
+}
+$('exp').onclick = () => {
+  if (!hasVid) return;
+  if (window.VideoEncoder && window.VideoDecoder && curFile) exportFast(); else exportRealtime();
+};
+async function exportRealtime(){
+  if (!hasVid || !window.MediaRecorder || !cv.captureStream) { showCard('<p>This browser cannot record video. Try Chrome, Edge or Firefox on a computer.</p><div class="row"><button class="btn" data-a="x">Close</button></div>'); return; }
+  ensureAudio();
+  const mime = pickMime(); lastExt = mime.includes('mp4') ? 'mp4' : 'webm';
+  const stream = cv.captureStream(30);
+  if (dest && P.audio !== 'mute') dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  const chunks = [];
+  rec = new MediaRecorder(stream, mime ? {mimeType:mime, videoBitsPerSecond:14e6} : {videoBitsPerSecond:14e6});
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    recording = false; vid.loop = true; vid.onended = null;
+    if (rec.cancelled) { hideCard(); return; }
+    lastBlob = new Blob(chunks, {type: mime || 'video/webm'});
+    readyCard();
+  };
+  vid.pause(); vid.loop = false; vid.currentTime = 0;
+  await new Promise(r => { vid.onseeked = () => { vid.onseeked = null; r(); }; setTimeout(r, 1500); });
+  showCard(`<b>Recording in real time…</b><div class="bar"><b id="pbar"></b></div><p class="time">${fmt(vid.duration/P.speed)} at this speed · keep this tab visible</p><div class="row"><button class="btn" data-a="cancel">Cancel</button></div>`);
+  recording = true; vid.onended = () => rec && rec.state !== 'inactive' && rec.stop();
+  rec.start(500); vid.play().catch(() => {});
+}
+card.onclick = async e => {
+  const a = e.target.closest('button')?.dataset.a; if (!a) return;
+  if (a === 'x') hideCard();
+  if (a === 'fcancel' && fast) { fast.cancel = true; hideCard(); }
+  if (a === 'rt') exportRealtime();
+  if (a === 'cancel' && rec) { rec.cancelled = true; vid.pause(); rec.stop(); }
+  if (a === 'save' && lastBlob) { $('smsg').textContent = 'Waiting for you to confirm…'; $('smsg').textContent = await offerSave(lastBlob, fname + '-super8.' + lastExt); }
+};
+$('snap').onclick = () => {
+  cv.toBlob(async b => { if (!b) return; const m = await offerSave(b, fname + '-super8-still.png'); $('enote').textContent = m; }, 'image/png');
+};
+
+/* =================== PHOTOS =================== */
+const IMG_RE = /\.(jpe?g|png|webp|bmp|gif|avif|heic|heif|tiff?)$/i;
+const isImg = f => (/^image\//.test(f.type || '') || IMG_RE.test(f.name || '')) && !/-filterpro\.(jpe?g|png)$/i.test(f.name || '');
+let photos = [], pi = -1, desk = null, dsep = '/';
+P.mode = P.mode === 'photo' ? 'photo' : 'video';
+function setMode(m){
+  P.mode = m; save(); document.body.classList.toggle('photo', m === 'photo');
+  $('mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === m));
+  if (m === 'photo') { vid.pause(); $('chip').textContent = photos.length ? photos[pi].name : 'Photos · add photos or a folder, or drop them here'; }
+  else $('chip').textContent = hasVid ? (curFile ? curFile.name : '') : 'Demo scene · drop your own footage anywhere here';
+  resize();
+}
+$('mode').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
+const baseName = n => n.replace(/\.[^.]+$/, '');
+function addPhotos(list){
+  const fs = [...list].filter(isImg); if (!fs.length) { $('chip').textContent = 'No photos found there. JPEG, PNG, WebP and HEIC (where supported) work.'; return; }
+  for (const f of fs) { const rel = (f.webkitRelativePath || f._rel || '').split('/').slice(0, -1).join('/');
+    photos.push({name: f.name, rel, file: f, dev: null}); }
+  afterPhotos(photos.length - fs.length);
+}
+function afterPhotos(firstNew){
+  renderStrip(); $('pcount').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`; $('pclear').hidden = !photos.length;
+  $('pzip').disabled = !photos.length; const dv = photos.some(p => p.dev); $('pbeside').hidden = $('pnew').hidden = !dv; $('pbeside').disabled = $('pnew').disabled = !dv;
+  $('pprev').disabled = $('pnext').disabled = photos.length < 2;
+  if (photos.length) showPhoto(Math.max(0, firstNew)); thumbs();
+}
+function renderStrip(){
+  const st = $('pstrip');
+  if (!photos.length) { st.innerHTML = '<div class="pempty">Add photos or a folder, or drop them on the picture.</div>'; return; }
+  st.innerHTML = photos.map((p, i) => `<button class="ph${i === pi ? ' on' : ''}" data-i="${i}" title="${esc((p.rel ? p.rel + '/' : '') + p.name)}"><canvas width="96" height="66"></canvas><span>${esc(p.name)}</span></button>`).join('');
+  photos.forEach((p, i) => { if (p.tb) drawThumb(i); });
+}
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function drawThumb(i){ const c = $('pstrip').querySelector(`.ph[data-i="${i}"] canvas`), b = photos[i].tb; if (!c || !b) return;
+  const x = c.getContext('2d'), k = Math.max(96 / b.width, 66 / b.height); x.drawImage(b, (96 - b.width * k) / 2, (66 - b.height * k) / 2, b.width * k, b.height * k); }
+async function blobOf(p){ if (p.file) return p.file; const bytes = await desk.fs.readFile(p.dev); return new Blob([bytes]); }
+let thumbBusy = false;
+async function thumbs(){
+  if (thumbBusy) return; thumbBusy = true;
+  try { for (let i = 0; i < photos.length; i++) { const p = photos[i]; if (p.tb || p.bad) continue;
+      try { p.tb = await createImageBitmap(await blobOf(p), {resizeWidth: 192, resizeQuality: 'medium'}); drawThumb(i); } catch (e) { p.bad = true; }
+      if (i % 4 === 3) await new Promise(r => setTimeout(r, 0)); } } finally { thumbBusy = false; }
+}
+async function decodeFull(p, maxSide){
+  /* WebGL ignores its flip setting for ImageBitmaps, so flip here (EXIF rotation is applied first). */
+  const bmp = await createImageBitmap(await blobOf(p), {imageOrientation: 'from-image'});
+  const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const o = {imageOrientation: 'flipY'}; if (k < 1) Object.assign(o, {resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: 'high'});
+  const r = await createImageBitmap(bmp, o); bmp.close(); return r;
+}
+async function showPhoto(i){
+  if (i < 0 || i >= photos.length) return; pi = i;
+  $('pstrip').querySelectorAll('.ph').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+  const el = $('pstrip').querySelector(`.ph[data-i="${i}"]`); if (el) el.scrollIntoView({block: 'nearest', inline: 'center'});
+  const p = photos[i]; $('chip').textContent = (p.rel ? p.rel + '/' : '') + p.name;
+  try { const b = await decodeFull(p, 1920); if (pi !== i) { b.close(); return; } if (pbmp) pbmp.close(); pbmp = b; resize(); }
+  catch (e) { $('chip').textContent = `Can't open ${p.name} in this browser (HEIC and RAW often aren't supported).`; }
+}
+$('pstrip').onclick = e => { const b = e.target.closest('.ph'); if (b) showPhoto(+b.dataset.i); };
+$('pprev').onclick = () => showPhoto((pi - 1 + photos.length) % photos.length);
+$('pnext').onclick = () => showPhoto((pi + 1) % photos.length);
+document.addEventListener('keydown', e => { if (P.mode !== 'photo' || /INPUT|TEXTAREA/.test(e.target.tagName) || !photos.length) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); $('pprev').click(); } else if (e.key === 'ArrowRight') { e.preventDefault(); $('pnext').click(); } });
+$('pclear').onclick = () => { photos.forEach(p => p.tb && p.tb.close()); photos = []; pi = -1; if (pbmp) { pbmp.close(); pbmp = null; } afterPhotos(0); $('pcount').textContent = 'No photos yet'; resize(); setMode('photo'); };
+$('pfiles').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
+$('pdir').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
+/* dropped folders */
+async function entryFiles(entry, path, out){
+  if (entry.isFile) { await new Promise(r => entry.file(f => { f._rel = path + f.name; out.push(f); r(); }, r)); return; }
+  if (entry.isDirectory) { const rd = entry.createReader(); let batch;
+    do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const en of batch) await entryFiles(en, path + entry.name + '/', out); } while (batch.length); }
+}
+vf.addEventListener('drop', async e => {
+  if (P.mode !== 'photo') return; e.stopImmediatePropagation();
+  const items = [...(e.dataTransfer.items || [])].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  if (!items.length) return addPhotos(e.dataTransfer.files);
+  const out = []; for (const en of items) await entryFiles(en, '', out); addPhotos(out);
+}, true);
+
+/* ---------- desktop app: read & write folders directly ---------- */
+(async () => { const d = await cap('desktop'); if (d && d.fs) { desk = d; $('dbar').hidden = false; try { dsep = (await d.os.platform()) === 'win32' ? '\\' : '/'; } catch (e) {} } })();
+const join = (...a) => a.filter(Boolean).join(dsep).replace(/[\\/]+/g, dsep);
+async function walk(dir, rel, deep, out, depth = 0){
+  const ents = await desk.fs.readdir(dir);
+  for (const en of ents) {
+    if (en.name.startsWith('.')) continue;
+    if (en.isDirectory) { if (deep && depth < 6 && en.name !== 'FilterPro') await walk(join(dir, en.name), rel ? rel + '/' + en.name : en.name, deep, out, depth + 1); }
+    else if (en.isFile && isImg({name: en.name})) out.push({name: en.name, rel, file: null, dev: join(dir, en.name), dir});
+  }
+}
+$('dopen').onclick = async () => {
+  let root = $('dpath').value.trim().replace(/^["']|["']$/g, ''); if (!root) { $('dpath').focus(); return; }
+  if (root.endsWith('/') || root.endsWith('\\')) root = root.slice(0, -1);
+  $('dopen').disabled = true; $('pcount').textContent = 'Reading folder…';
+  try { const out = []; await walk(root, '', $('dsub').checked, out);
+    if (!out.length) { $('pcount').textContent = 'No photos found in that folder.'; return; }
+    out.forEach(o => o.root = root); const first = photos.length; photos.push(...out); afterPhotos(first);
+  } catch (e) { const m = String(e && e.message || e); $('pcount').textContent = /ENOENT/.test(m) ? 'That folder was not found. Check the path.' : /EPERM/.test(m) ? 'Permission to read files was not given. Allow it in the app’s Permissions to use folders.' : 'Could not read that folder: ' + m; }
+  finally { $('dopen').disabled = false; }
+};
+$('dpath').addEventListener('keydown', e => { if (e.key === 'Enter') $('dopen').click(); e.stopPropagation(); });
+
+/* ---------- full-resolution render of one photo ---------- */
+function outDims(w, h){
+  const maxS = Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+  let H = h, W = P.aspect === '43' ? h * 4/3 : P.aspect === '32' ? h * 1.5 : w;
+  if (P.aspect !== 'orig' && W > w) { W = w; H = P.aspect === '43' ? w * 3/4 : w / 1.5; }
+  const k = Math.min(1, maxS / Math.max(W, H)); return [Math.round(W * k / 2) * 2, Math.round(H * k / 2) * 2];
+}
+async function renderStill(p){
+  const maxS = Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const bmp = await decodeFull(p, maxS);
+  try {
+    const [W, H] = outDims(bmp.width, bmp.height);
+    srcOverride = [bmp.width, bmp.height]; cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
+    filmFrame(0, bmp); draw(0);
+    return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('could not encode')), 'image/jpeg', .92));
+  } finally { bmp.close(); srcOverride = null; }
+}
+/* ---------- zip (stored) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(entries){
+  const parts = [], cd = []; let off = 0; const d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of entries) {
+    const name = new TextEncoder().encode(e.name), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
+    h.setUint32(14, e.crc, true); h.setUint32(18, e.size, true); h.setUint32(22, e.size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, e.blob);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, time, true); c.setUint16(14, date, true);
+    c.setUint32(16, e.crc, true); c.setUint32(20, e.size, true); c.setUint32(24, e.size, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cd.push(c.buffer, name); off += 30 + name.length + e.size;
+  }
+  const cdSize = cd.reduce((a, x) => a + (x.byteLength || x.length), 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, end.buffer], {type: 'application/zip'});
+}
+/* ---------- batch ---------- */
+async function batch(mode){
+  if (!photos.length) return;
+  const st = {cancel: false}; fast = st; recording = true;
+  showCard(`<b>Developing your photos…</b><div class="bar"><b id="pbar"></b></div><p class="time" id="fmsg">Starting…</p><div class="row"><button class="btn" data-a="pcancel">Cancel</button></div>`);
+  const say = t => { const e = $('fmsg'); if (e) e.textContent = t; };
+  const entries = [], zips = []; let zbytes = 0, done = 0, fails = [], written = 0; const t0b = performance.now();
+  const flushZip = () => { if (entries.length) { zips.push(makeZip(entries.splice(0))); zbytes = 0; } };
+  try {
+    for (let i = 0; i < photos.length; i++) {
+      if (st.cancel) break; const p = photos[i];
+      try {
+        const blob = await renderStill(p), outName = baseName(p.name) + '-filterpro.jpg';
+        if (mode === 'zip') {
+          const u8 = new Uint8Array(await blob.arrayBuffer());
+          entries.push({name: 'FilterPro/' + (p.rel ? p.rel + '/' : '') + outName, blob, size: u8.length, crc: crc32(u8)}); zbytes += u8.length;
+          if (zbytes > 1.5e9) flushZip();
+        } else {
+          const dirOut = mode === 'beside' ? p.dir : join(p.root, 'FilterPro', p.rel.split('/').join(dsep));
+          if (mode !== 'beside') await desk.fs.mkdir(dirOut, {recursive: true});
+          await desk.fs.writeFile(join(dirOut, mode === 'beside' ? outName : baseName(p.name) + '.jpg'), new Uint8Array(await blob.arrayBuffer()));
+          written++;
+        }
+      } catch (e) { fails.push(p.name); }
+      done = i + 1; const el = (performance.now() - t0b) / 1000, eta = el / done * (photos.length - done);
+      const pb = $('pbar'); if (pb) pb.style.width = (done / photos.length * 100) + '%';
+      say(`Photo ${done} of ${photos.length} · about ${fmt(eta)} left`);
+      await new Promise(r => setTimeout(r, 0));
+    }
+  } finally { fast = null; recording = false; resize(); }
+  if (st.cancel && mode === 'zip') { hideCard(); return; }
+  const failNote = fails.length ? ` ${fails.length} couldn't be opened (${esc(fails.slice(0, 3).join(', '))}${fails.length > 3 ? '…' : ''}).` : '';
+  if (mode === 'zip') {
+    flushZip();
+    if (!zips.length) { showCard(`<b>No photos were developed</b><p class="time">${failNote}</p><div class="row"><button class="btn" data-a="x">Close</button></div>`); return; }
+    lastZips = zips;
+    showCard(`<b>${done - fails.length} photo${done - fails.length === 1 ? '' : 's'} ready</b><p class="time" style="white-space:normal">${zips.length > 1 ? `Split into ${zips.length} zip files to stay under browser limits. ` : ''}Each photo is named like <i>IMG_1234-filterpro.jpg</i>, in its original folder structure.${failNote}</p>
+      <div class="row">${zips.map((z, k) => `<button class="btn pri" data-a="zsave" data-k="${k}">Save ${zips.length > 1 ? 'part ' + (k + 1) : '.zip'} (${(z.size / 1048576).toFixed(0)} MB)</button>`).join('')}<button class="btn" data-a="x">Close</button></div><p class="time" id="smsg"></p>`);
+  } else {
+    const where = mode === 'beside' ? 'next to the originals, with “-filterpro” added to each name' : `in a new “FilterPro” folder inside ${esc(photos[0].root)}`;
+    showCard(`<b>${st.cancel ? 'Stopped. ' : ''}${written} photo${written === 1 ? '' : 's'} saved</b><p class="time" style="white-space:normal">Saved ${where}.${failNote}</p><div class="row"><button class="btn" data-a="x">Close</button></div>`);
+  }
+}
+let lastZips = [];
+$('pzip').onclick = () => batch('zip');
+$('pbeside').onclick = () => batch('beside');
+$('pnew').onclick = () => batch('new');
+card.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'pcancel' && fast) { fast.cancel = true; }
+  if (b.dataset.a === 'zsave') { const k = +b.dataset.k, z = lastZips[k]; $('smsg').textContent = 'Waiting for you to confirm…';
+    $('smsg').textContent = await offerSave(z, lastZips.length > 1 ? `FilterPro-photos-part${k + 1}.zip` : 'FilterPro-photos.zip'); }
+});
+/* single photo: full resolution */
+$('snap').addEventListener('click', async e => {
+  if (P.mode !== 'photo' || pi < 0) return; e.stopImmediatePropagation();
+  const p = photos[pi]; fast = {cancel: false}; recording = true;
+  try { const b = await renderStill(p); $('enote').textContent = await offerSave(b, baseName(p.name) + '-filterpro.jpg'); }
+  catch (err) { $('enote').textContent = 'Could not develop that photo.'; }
+  finally { fast = null; recording = false; resize(); }
+}, true);
+setMode(P.mode);
+
+}
+</script>
+</body>
+</html>
