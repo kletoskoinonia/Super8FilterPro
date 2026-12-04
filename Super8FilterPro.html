@@ -106,7 +106,7 @@ h1 .ver{font-size:13px;font-weight:400;font-stretch:100%;color:var(--dim);letter
 <body>
 <header class="top">
   <div>
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.8</small></h1>
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.9</small></h1>
     <p>Film looks for your videos and photos. Everything runs on your device.</p>
   </div>
   <div class="row" style="justify-content:flex-end"><button class="btn" id="inst" hidden>Install as app</button>
@@ -523,8 +523,24 @@ function pickMime(){
   const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
 }
+async function browserSave(blob, name){
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const types = {mp4:'video/mp4', webm:'video/webm', png:'image/png', jpg:'image/jpeg', zip:'application/zip', json:'application/json'};
+  if (window.showSaveFilePicker && window.isSecureContext && top === self) {
+    try {
+      const h = await showSaveFilePicker({suggestedName: name, types: types[ext] ? [{description: ext.toUpperCase() + ' file', accept: {[types[ext]]: ['.' + ext]}}] : undefined});
+      const w = await h.createWritable(); await w.write(blob); await w.close(); return 'Saved.';
+    } catch (e) { if (e && e.name === 'AbortError') return 'Save cancelled.'; }
+  }
+  try {
+    const u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 120000);
+    return 'Saved to your Downloads folder.';
+  } catch (e) { return 'Could not save (' + (e && e.name || 'error') + ').'; }
+}
 async function offerSave(blob, name){
-  if (!downloads) { return 'Saving files is not available in this view. Open the page in a desktop browser to save.'; }
+  if (!downloads) return browserSave(blob, name);
   try { await downloads.save({filename:name, data:blob}); return 'Saved.'; }
   catch (e) { return e && e.code === 'declined' ? 'Save cancelled.' : 'Could not save (' + (e && e.code || 'error') + ').'; }
 }
