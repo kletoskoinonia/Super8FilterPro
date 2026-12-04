@@ -113,22 +113,61 @@ body.photo .vonly{display:none!important}body:not(.photo) .ponly{display:none!im
 .pinfo{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim);gap:10px}
 .linkb2{background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;min-height:32px}
 h1 .ver{font-size:13px;font-weight:400;font-stretch:100%;color:var(--dim);letter-spacing:.02em;align-self:flex-end;margin:0 0 6px -4px;opacity:.85}
+
+/* ---------- v1.12 compact layout: two columns, aligned rows ---------- */
+main{grid-template-columns:minmax(0,1fr) 360px;gap:12px 16px;padding:14px 20px 20px;max-width:1600px}
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:28px;gap:10px}h1 i{width:12px;height:22px}h1 .ver{margin-bottom:3px}
+.topr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+body.photo .topr .mode{grid-column:1/3}
+.btn{min-height:32px;padding:0 10px;border-radius:7px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+label.btn{cursor:pointer}
+.mode{min-width:0;margin:0}.mode button{min-height:30px;font-size:13px}
+.stage{background:none;border:0;padding:0;gap:10px}
+#cv{max-height:62vh}
+.tr{gap:10px}.tr .btn{width:36px}.tr #cmp{width:auto;padding:0 12px}
+.cam{background:var(--body);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.cam .h{margin:0 0 5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.cam .seg{background:#ffffff10;border-radius:7px;padding:2px;gap:2px;margin:0}
+.cam .seg button{min-height:28px;font-size:12px;color:var(--ink);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cam .seg button.on{background:var(--acc);color:#1a1209}
+.cam .chk{min-height:32px;font-size:13px;gap:8px;color:var(--ink)}.cam .chk input{width:16px;height:16px;accent-color:var(--acc)}
+.cam .btn[hidden]{display:none}
+.note{margin:0;font-size:12px;color:var(--dim)}
+.plate{padding:12px;align-self:stretch}
+.plate h2{margin:12px 0 5px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hrow span{font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--pdim)}
+.linkb{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--pdim);text-decoration:underline;cursor:pointer}
+.brands{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#0000001f;border-radius:7px;padding:2px;margin-bottom:5px}
+.brands button{min-height:26px;font-size:12px;border:0;border-radius:5px;background:none;padding:0 2px}
+.brands button.on{background:#141414;color:#f4f1ec}
+.stocks{gap:4px}
+.stocks button{min-height:0;padding:5px 8px;border-radius:6px}
+.stocks button b{font-size:13px;font-stretch:85%}.stocks button span{font-size:11px}
+.sl{grid-template-columns:112px minmax(0,1fr) 40px;font-size:13px;height:26px;white-space:nowrap}
+.plate input[type=range]{height:20px}
+.slx{grid-template-columns:112px minmax(0,1fr) 54px}
+.num{height:22px}
+.xbtns{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px}
+.xbtns .btn{min-height:28px;padding:0 4px;font-size:12px}
+.pbar2 .btn{width:32px}.pstrip{min-height:66px}.pstrip .ph{width:84px;height:58px}
+.pinfo{font-size:13px;margin-top:-4px}.linkb2{font-size:13px;min-height:24px}
+.foot{display:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.topr{order:-1}h1{font-size:22px}.cam{grid-template-columns:repeat(2,minmax(0,1fr))}.cam .vonly:empty{display:none}}
 </style>
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.11</small></h1>
-    <p>Film looks for your videos and photos. Everything runs on your device.</p>
-  </div>
-  <div class="row" style="justify-content:flex-end"><button class="btn" id="inst" hidden>Install as app</button>
-  <div class="seg mode" id="mode" role="tablist" aria-label="What to filter"><button data-v="video">Video</button><button data-v="photo">Photos</button></div>
-  <label class="btn pri vonly" style="display:inline-flex;align-items:center">Load footage<input id="file" type="file" accept="video/*" hidden></label>
-  <label class="btn pri ponly" style="display:inline-flex;align-items:center">Add photos<input id="pfiles" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.avif,.bmp" multiple hidden></label>
-  <label class="btn ponly" style="display:inline-flex;align-items:center">Add folder<input id="pdir" type="file" webkitdirectory multiple hidden></label></div>
-</header>
-
 <main>
+  <div class="ttl">
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.12</small></h1>
+    <button class="btn" id="inst" hidden>Install as app</button>
+  </div>
+  <div class="topr">
+    <div class="seg mode" id="mode" role="tablist" aria-label="What to filter"><button data-v="video">Video</button><button data-v="photo">Photos</button></div>
+    <label class="btn pri vonly">Load footage<input id="file" type="file" accept="video/*" hidden></label>
+  </div>
+
   <section class="stage">
     <div class="vf" id="vf">
       <canvas id="cv" width="960" height="720" aria-label="Filtered preview"></canvas>
@@ -152,50 +191,48 @@ h1 .ver{font-size:13px;font-weight:400;font-stretch:100%;color:var(--dim);letter
       <button class="btn" id="play" disabled aria-label="Play">▶</button>
       <input id="scrub" type="range" min="0" max="1000" value="0" disabled aria-label="Position">
       <span class="time" id="time">0:00 / 0:00</span>
-      <button class="btn" id="cmp" style="width:auto;padding:0 14px" aria-pressed="false">Before / after</button>
+      <button class="btn" id="cmp" aria-pressed="false">Before / after</button>
     </div>
+    <div class="cam">
+      <div class="vonly"><p class="h">Speed</p><div class="seg" id="speed"></div></div>
+      <div class="vonly"><p class="h">Frame rate</p><div class="seg" id="fps"></div></div>
+      <div><p class="h">Frame</p><div class="seg" id="aspect"></div></div>
+      <div class="vonly"><p class="h">Sound</p><div class="seg" id="audio"></div></div>
+      <label class="chk"><input type="checkbox" id="gate"> Film gate edges</label>
+      <label class="btn ponly">Add photos<input id="pfiles" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.avif,.bmp" multiple hidden></label>
+      <label class="btn ponly">Add folder<input id="pdir" type="file" webkitdirectory multiple hidden></label>
+      <div class="vonly"></div>
+      <button class="btn" id="snap"><span class="vonly">Save still frame</span><span class="ponly">Save this photo</span></button>
+      <button class="btn ponly" id="pzip" disabled title="Every photo, in its folder structure, in one .zip">Save all (.zip)</button>
+      <button class="btn ponly" id="pnew" hidden disabled title="Make a FilterPro folder inside the photos' folder">New FilterPro folder</button>
+      <button class="btn pri ponly" id="pbeside" hidden disabled title="Write each result beside its original, with -filterpro added to the name">Save next to originals</button>
+      <button class="btn pri vonly" id="exp" disabled>Export video</button>
+    </div>
+    <p class="note" id="enote">Export renders frame by frame to .mp4, usually faster than real time. Sound speeds up with the picture, like a projector.</p>
   </section>
 
   <aside class="plate">
     <h2>Film stock</h2>
     <div class="brands" id="brands"></div>
     <div class="stocks" id="stocks"></div>
-    <h2>Look</h2>
+    <h2 class="hrow">Look <button class="linkb" id="reset" title="Put the sliders back to this stock's settings">Reset to stock</button></h2>
     <div id="sliders"></div>
-    <h2 id="xfh">Frame: move, scale &amp; rotate</h2>
+    <h2 class="hrow" id="xfh">Frame <span id="xinfo"></span></h2>
     <div id="xf">
       <label class="sl slx"><span>Move ↕</span><input type="range" id="xY" min="-50" max="50" step="0.5"><input class="num" id="xYv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Move up or down, percent" title="Click to type a value, Enter to apply"></label>
       <label class="sl slx"><span>Move ↔</span><input type="range" id="xX" min="-50" max="50" step="0.5"><input class="num" id="xXv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Move left or right, percent" title="Click to type a value, Enter to apply"></label>
       <label class="sl slx"><span>Rotate</span><input type="range" id="xR" min="-180" max="180" step="0.5"><input class="num" id="xRv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Rotation in degrees" title="Click to type a value, Enter to apply"></label>
       <label class="sl slx"><span>Scale</span><input type="range" id="xS" min="50" max="300" step="1"><input class="num" id="xSv" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-label="Scale percent" title="Click to type a value, Enter to apply"></label>
-      <div class="xbtns"><button class="btn" id="xH" aria-pressed="false" title="Mirror left to right">Flip ↔</button><button class="btn" id="xV" aria-pressed="false" title="Mirror top to bottom">Flip ↕</button><button class="btn" id="xL" title="Rotate 90° to the left">↺ 90°</button><button class="btn" id="xRr" title="Rotate 90° to the right">↻ 90°</button></div>
-      <div class="xfoot"><span id="xinfo">Drag the picture to move it</span><button class="btn" id="xZ" title="Back to no move, scale, rotation or flip">Reset</button></div>
+      <div class="xbtns"><button class="btn" id="xH" aria-pressed="false" title="Mirror left to right">Flip ↔</button><button class="btn" id="xV" aria-pressed="false" title="Mirror top to bottom">Flip ↕</button><button class="btn" id="xL" title="Rotate 90° to the left">↺ 90°</button><button class="btn" id="xRr" title="Rotate 90° to the right">↻ 90°</button><button class="btn" id="xZ" title="Back to no move, scale, rotation or flip">Reset</button></div>
     </div>
-    <h2>Camera</h2>
-    <div class="seg" id="speed"></div>
-    <div class="seg" id="fps"></div>
-    <div class="seg" id="aspect"></div>
-    <label class="chk"><input type="checkbox" id="gate"> Show film gate edges</label>
-    <h2>Sound</h2>
-    <div class="seg" id="audio"></div>
-    <div class="acts">
-      <button class="btn pri vonly" id="exp" disabled>Export video</button>
-      <button class="btn pri ponly" id="pzip" disabled>Save all photos (.zip)</button>
-      <button class="btn ponly" id="pbeside" hidden disabled>Save next to originals (-filterpro)</button>
-      <button class="btn ponly" id="pnew" hidden disabled>Save to a new FilterPro folder</button>
-      <button class="btn" id="snap">Save still frame</button>
-      <button class="btn" id="reset" style="background:none;color:#141414;border-color:#0003">Reset to stock defaults</button>
-    </div>
-    <p class="note" id="enote">Export renders frame by frame to .mp4, usually faster than real time. Sound speeds up with the picture, like a projector.</p>
   </aside>
 </main>
-<p class="foot">The look: sped-up 18→24 motion, choppy frame cadence, a soft lens with red/blue fringing, lifted warm blacks, gate weave, exposure flicker, grain that lives in the midtones, red halation around highlights, dust and scratches, and a rounded 4:3 gate.</p>
 <video id="vid" class="vid" playsinline></video>
 
 <script>
 {
 const $ = id => document.getElementById(id);
-const BRANDS = [['cine','Super 8 & cine'],['kodak','Kodak'],['fuji','Fujifilm'],['lomo','Lomography'],['more','Ilford & more']];
+const BRANDS = [['cine','Cine'],['kodak','Kodak'],['fuji','Fuji'],['lomo','Lomo'],['more','More']];
 const PHOTO = {fps:0, speed:1, gate:false, aspect:'32', weave:0, flicker:0, dust:.04, fringe:.1, soft:.25, vig:.25, leak:0, halo:.2, expo:.55, grain:.35, sat:.5};
 const CINE = {fps:18, speed:1.333, gate:true, sat:.5};
 const ph = (o) => Object.assign({}, PHOTO, o);
@@ -268,8 +305,8 @@ function seg(id, key, opts) {
 }
 const segs = () => {
   seg('fps','fps',[[18,'18 fps'],[24,'24 fps'],[0,'Original']]);
-  seg('speed','speed',[[1,'Real time'],[1.333,'Sped up (18→24)'],[1.6,'Extra fast']]);
-  seg('aspect','aspect',[['43','4:3 frame'],['32','3:2 (35mm photo)'],['orig','Keep original']]);
+  seg('speed','speed',[[1,'Real time'],[1.333,'18→24'],[1.6,'Extra fast']]);
+  seg('aspect','aspect',[['43','4:3'],['32','3:2'],['orig','Original']]);
   seg('audio','audio',[['orig','Original'],['lofi','Lo-fi'],['mute','Silent']]);
 };
 function renderAll(){ renderStocks(); renderSliders(); segs(); $('gate').checked = !!P.gate; }
@@ -803,6 +840,7 @@ function setMode(m){
   $('mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === m));
   if (m === 'photo') { vid.pause(); $('chip').textContent = photos.length ? photos[pi].name : 'Photos · add photos or a folder, or drop them here'; }
   else $('chip').textContent = hasVid ? (curFile ? curFile.name : '') : 'Demo scene · drop your own footage anywhere here';
+  $('enote').textContent = m === 'photo' ? 'Photos are developed at full resolution. Each keeps its own frame.' : 'Export renders frame by frame to .mp4, usually faster than real time. Sound speeds up with the picture, like a projector.';
   resize(); renderXf();
 }
 $('mode').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
@@ -815,7 +853,7 @@ function addPhotos(list){
 }
 function afterPhotos(firstNew){
   renderStrip(); $('pcount').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`; $('pclear').hidden = $('pdel').hidden = !photos.length;
-  $('pzip').disabled = !photos.length; const dv = photos.length && (photos.some(p => p.dev) || (FSA && !!window.showDirectoryPicker)); $('pbeside').hidden = $('pnew').hidden = !dv; $('pbeside').disabled = $('pnew').disabled = !dv;
+  $('pzip').disabled = !photos.length; const dv = photos.length && (photos.some(p => p.dev) || (FSA && !!window.showDirectoryPicker)); $('pbeside').hidden = $('pnew').hidden = !dv; $('pzip').classList.toggle('pri', !dv); $('pbeside').disabled = $('pnew').disabled = !dv;
   $('pprev').disabled = $('pnext').disabled = photos.length < 2;
   if (photos.length) showPhoto(Math.max(0, firstNew)); thumbs();
 }
@@ -1060,7 +1098,7 @@ function renderXf(){
   const Y = X || XF0();
   for (const id in XS) { const d = XS[id], v = Y[d.k]; $(id).value = id === 'xS' ? v * 100 : id === 'xR' ? v : v * 100; const n = $(id + 'v'); if (document.activeElement !== n) n.value = d.show(v); }
   $('xH').setAttribute('aria-pressed', Y.h); $('xV').setAttribute('aria-pressed', Y.v);
-  $('xinfo').textContent = !on ? 'Add a photo to frame it' : P.mode === 'photo' ? 'For this photo · drag it to move' : 'Drag the picture to move it';
+  $('xinfo').textContent = !on ? 'Add a photo first' : P.mode === 'photo' ? 'This photo only · drag to move' : 'Drag the picture to move';
 }
 for (const id in XS) {
   const d = XS[id], sl = $(id), n = $(id + 'v');
