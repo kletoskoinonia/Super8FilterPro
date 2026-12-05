@@ -160,7 +160,7 @@ label.btn{cursor:pointer}
 <body>
 <main>
   <div class="ttl">
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.12</small></h1>
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.13</small></h1>
     <button class="btn" id="inst" hidden>Install as app</button>
   </div>
   <div class="topr">
@@ -186,7 +186,7 @@ label.btn{cursor:pointer}
       <div class="pstrip" id="pstrip"><div class="pempty">Add photos or a folder, or drop them on the picture.</div></div>
       <button class="btn" id="pnext" aria-label="Next photo" disabled>›</button>
     </div>
-    <div class="pinfo ponly"><span id="pcount">No photos yet</span><span><button class="linkb2" id="pdel" hidden title="Take this photo out of the list (Delete key). The file itself is not touched.">Remove this photo</button> <button class="linkb2" id="pclear" hidden>Clear all</button></span></div>
+    <div class="pinfo ponly"><span><span id="pcount">No photos yet</span><span id="fpnote" hidden> · Saving into <b id="fpwhere"></b> <button class="linkb2" id="fpchg" title="Stop saving into this FilterPro folder and ask where each time">Ask each time</button></span></span><span><button class="linkb2" id="pdel" hidden title="Take this photo out of the list (Delete key). The file itself is not touched.">Remove this photo</button> <button class="linkb2" id="pclear" hidden>Clear all</button></span></div>
     <div class="tr vonly">
       <button class="btn" id="play" disabled aria-label="Play">▶</button>
       <input id="scrub" type="range" min="0" max="1000" value="0" disabled aria-label="Position">
@@ -202,10 +202,10 @@ label.btn{cursor:pointer}
       <label class="btn ponly">Add photos<input id="pfiles" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.avif,.bmp" multiple hidden></label>
       <label class="btn ponly">Add folder<input id="pdir" type="file" webkitdirectory multiple hidden></label>
       <div class="vonly"></div>
+      <button class="btn ponly" id="pnew" hidden disabled title="Make a FilterPro folder inside the photos' folder. After that, Save this photo and Save all go straight into it.">New FilterPro folder</button>
       <button class="btn" id="snap"><span class="vonly">Save still frame</span><span class="ponly">Save this photo</span></button>
       <button class="btn ponly" id="pzip" disabled title="Every photo, in its folder structure, in one .zip">Save all (.zip)</button>
-      <button class="btn ponly" id="pnew" hidden disabled title="Make a FilterPro folder inside the photos' folder">New FilterPro folder</button>
-      <button class="btn pri ponly" id="pbeside" hidden disabled title="Write each result beside its original, with -filterpro added to the name">Save next to originals</button>
+      <button class="btn pri ponly" id="pbeside" hidden disabled title="Write each result beside its original, with -filterpro added to the name">Save to original folder</button>
       <button class="btn pri vonly" id="exp" disabled>Export video</button>
     </div>
     <p class="note" id="enote">Export renders frame by frame to .mp4, usually faster than real time. Sound speeds up with the picture, like a projector.</p>
@@ -855,7 +855,7 @@ function afterPhotos(firstNew){
   renderStrip(); $('pcount').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`; $('pclear').hidden = $('pdel').hidden = !photos.length;
   $('pzip').disabled = !photos.length; const dv = photos.length && (photos.some(p => p.dev) || (FSA && !!window.showDirectoryPicker)); $('pbeside').hidden = $('pnew').hidden = !dv; $('pzip').classList.toggle('pri', !dv); $('pbeside').disabled = $('pnew').disabled = !dv;
   $('pprev').disabled = $('pnext').disabled = photos.length < 2;
-  if (photos.length) showPhoto(Math.max(0, firstNew)); thumbs();
+  if (photos.length) showPhoto(Math.max(0, firstNew)); thumbs(); findFP();
 }
 function renderStrip(){
   const st = $('pstrip');
@@ -903,7 +903,7 @@ $('pnext').onclick = () => showPhoto((pi + 1) % photos.length);
 document.addEventListener('keydown', e => { if (P.mode !== 'photo' || /INPUT|TEXTAREA/.test(e.target.tagName) || !photos.length) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && pi >= 0) { e.preventDefault(); removePhoto(pi); return; }
   if (e.key === 'ArrowLeft') { e.preventDefault(); $('pprev').click(); } else if (e.key === 'ArrowRight') { e.preventDefault(); $('pnext').click(); } });
-$('pclear').onclick = () => { photos.forEach(p => p.tb && p.tb.close()); photos = []; pi = -1; if (pbmp) { pbmp.close(); pbmp = null; } afterPhotos(0); $('pcount').textContent = 'No photos yet'; resize(); setMode('photo'); };
+$('pclear').onclick = () => { fpOut = null; fpOff = false; lastTarget = null; renderFP(); photos.forEach(p => p.tb && p.tb.close()); photos = []; pi = -1; if (pbmp) { pbmp.close(); pbmp = null; } afterPhotos(0); $('pcount').textContent = 'No photos yet'; resize(); setMode('photo'); };
 $('pfiles').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
 $('pdir').onchange = e => { addPhotos(e.target.files); e.target.value = ''; };
 /* browser folders (Chrome/Edge): keep handles so results can be written back beside the originals */
@@ -1012,14 +1012,35 @@ async function prepOut(){
   for (const r of new Set(web.filter(p => p.rootH).map(p => p.rootH))) if (!(await canWrite(r))) return null;
   if (!web.some(p => !p.dh)) return {};
   const near = (web.find(p => !p.dh && p.fh) || {}).fh;
-  try { return {target: await showDirectoryPicker({mode: 'readwrite', startIn: near || 'pictures'})}; } catch (e) { return null; }
+  if (lastTarget && await canWrite(lastTarget)) return {target: lastTarget};
+  try { return {target: lastTarget = await showDirectoryPicker({mode: 'readwrite', startIn: near || 'pictures'})}; } catch (e) { return null; }
 }
 async function subDir(dir, parts){ for (const s of parts) if (s) dir = await dir.getDirectoryHandle(s, {create: true}); return dir; }
 async function writeH(dir, name, blob){ const h = await dir.getFileHandle(name, {create: true}); const w = await h.createWritable(); await w.write(blob); await w.close(); }
+/* Once a FilterPro folder exists (made here or already there), Save this photo and Save all go straight into it. */
+let fpOut = null, fpOff = false, lastTarget = null;
+function renderFP(){ $('fpnote').hidden = !fpOut; if (fpOut) $('fpwhere').textContent = '“FilterPro” in ' + fpOut.where; }
+async function findFP(){
+  if (fpOut || fpOff) return fpOut;
+  const w = photos.find(p => !p.dev && p.rootH), d = photos.find(p => p.dev);
+  if (w) { try { fpOut = {h: await w.rootH.getDirectoryHandle('FilterPro'), where: w.rootH.name, root: w.rootH}; } catch (e) {} }
+  else if (d && desk) { const path = join(d.root, 'FilterPro'); try { await desk.fs.readdir(path); fpOut = {path, where: d.root, root: d.root}; } catch (e) {} }
+  renderFP(); return fpOut;
+}
+/* ready to write without asking? (asks for permission once if the browser needs it) */
+async function fpReady(){ const f = await findFP(); if (!f) return null; if (f.h && !(await canWrite(f.h))) return null; return f; }
+const fpRel = p => (fpOut && ((fpOut.h && p.rootH === fpOut.root) || (fpOut.path && p.root === fpOut.root))) ? p.rel : '';
+async function fpWrite(rel, name, blob){
+  if (fpOut.h) return writeH(await subDir(fpOut.h, rel ? rel.split('/') : []), name, blob);
+  const dir = rel ? join(fpOut.path, rel.split('/').join(dsep)) : fpOut.path;
+  await desk.fs.mkdir(dir, {recursive: true}); await desk.fs.writeFile(join(dir, name), new Uint8Array(await blob.arrayBuffer()));
+}
+$('fpchg').onclick = () => { fpOut = null; fpOff = true; lastTarget = null; renderFP(); };
 async function batch(mode){
   if (!photos.length) return;
-  let out = {};
-  if (mode !== 'zip') { out = await prepOut(); if (!out) return; }
+  let out = {}, fp = null;
+  if (mode === 'zip') fp = await fpReady();
+  else { out = await prepOut(); if (!out) return; }
   const st = {cancel: false}; fast = st; recording = true;
   showCard(`<b>Developing your photos…</b><div class="bar"><b id="pbar"></b></div><p class="time" id="fmsg">Starting…</p><div class="row"><button class="btn" data-a="pcancel">Cancel</button></div>`);
   const say = t => { const e = $('fmsg'); if (e) e.textContent = t; };
@@ -1038,11 +1059,13 @@ async function batch(mode){
           const nm = mode === 'beside' ? outName : baseName(p.name) + '.jpg';
           const dir = mode === 'beside' ? (p.dh || out.target) : await subDir(p.dh ? p.rootH : out.target, ['FilterPro', ...(p.dh ? p.rel.split('/') : [])]);
           await writeH(dir, nm, blob); written++;
+          if (mode === 'new' && (!fpOut || fpOff)) { const base = p.dh ? p.rootH : out.target; fpOut = {h: await base.getDirectoryHandle('FilterPro'), where: base.name, root: base}; fpOff = false; }
         } else {
           const dirOut = mode === 'beside' ? p.dir : join(p.root, 'FilterPro', p.rel.split('/').join(dsep));
           if (mode !== 'beside') await desk.fs.mkdir(dirOut, {recursive: true});
           await desk.fs.writeFile(join(dirOut, mode === 'beside' ? outName : baseName(p.name) + '.jpg'), new Uint8Array(await blob.arrayBuffer()));
           written++;
+          if (mode === 'new' && (!fpOut || fpOff)) { fpOut = {path: join(p.root, 'FilterPro'), where: p.root, root: p.root}; fpOff = false; }
         }
       } catch (e) { fails.push(p.name); }
       done = i + 1; const el = (performance.now() - t0b) / 1000, eta = el / done * (photos.length - done);
@@ -1050,13 +1073,21 @@ async function batch(mode){
       say(`Photo ${done} of ${photos.length} · about ${fmt(eta)} left`);
       await new Promise(r => setTimeout(r, 0));
     }
-  } finally { fast = null; recording = false; resize(); }
+  } finally { fast = null; recording = false; resize(); renderFP(); }
   if (st.cancel && mode === 'zip') { hideCard(); return; }
   const failNote = fails.length ? ` ${fails.length} couldn't be opened (${esc(fails.slice(0, 3).join(', '))}${fails.length > 3 ? '…' : ''}).` : '';
   if (mode === 'zip') {
     flushZip();
     if (!zips.length) { showCard(`<b>No photos were developed</b><p class="time">${failNote}</p><div class="row"><button class="btn" data-a="x">Close</button></div>`); return; }
     lastZips = zips;
+    if (fp) {
+      try {
+        const names = zips.map((z, k) => zips.length > 1 ? `FilterPro-photos-part${k + 1}.zip` : 'FilterPro-photos.zip');
+        for (let k = 0; k < zips.length; k++) await fpWrite('', names[k], zips[k]);
+        showCard(`<b>${done - fails.length} photo${done - fails.length === 1 ? '' : 's'} saved</b><p class="time" style="white-space:normal">${esc(names.join(', '))} is in the “FilterPro” folder in ${esc(fp.where)}.${failNote}</p><div class="row"><button class="btn" data-a="x">Close</button></div>`);
+        return;
+      } catch (e) { /* fall back to asking */ }
+    }
     showCard(`<b>${done - fails.length} photo${done - fails.length === 1 ? '' : 's'} ready</b><p class="time" style="white-space:normal">${zips.length > 1 ? `Split into ${zips.length} zip files to stay under browser limits. ` : ''}Each photo is named like <i>IMG_1234-filterpro.jpg</i>, in its original folder structure.${failNote}</p>
       <div class="row">${zips.map((z, k) => `<button class="btn pri" data-a="zsave" data-k="${k}">Save ${zips.length > 1 ? 'part ' + (k + 1) : '.zip'} (${(z.size / 1048576).toFixed(0)} MB)</button>`).join('')}<button class="btn" data-a="x">Close</button></div><p class="time" id="smsg"></p>`);
   } else {
@@ -1078,7 +1109,15 @@ card.addEventListener('click', async e => {
 /* single photo: full resolution */
 $('snap').addEventListener('click', async e => {
   if (P.mode !== 'photo' || pi < 0) return; e.stopImmediatePropagation();
-  const p = photos[pi]; fast = {cancel: false}; recording = true;
+  const p = photos[pi];
+  const fp = await fpReady();
+  fast = {cancel: false}; recording = true;
+  if (fp) {
+    try { const rel = fpRel(p); await fpWrite(rel, baseName(p.name) + '.jpg', await renderStill(p)); $('enote').textContent = `Saved ${baseName(p.name)}.jpg into “FilterPro”${rel ? '/' + rel : ''} in ${fp.where}.`; }
+    catch (err) { $('enote').textContent = 'Could not save that photo into the FilterPro folder.'; }
+    finally { fast = null; recording = false; resize(); }
+    return;
+  }
   try { $('enote').textContent = await offerSave(() => renderStill(p).catch(e => { e = e || new Error('render'); e.stage = 'render'; throw e; }), baseName(p.name) + '-filterpro.jpg'); }
   catch (err) { $('enote').textContent = 'Could not develop that photo.'; }
   finally { fast = null; recording = false; resize(); }
