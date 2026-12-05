@@ -155,12 +155,25 @@ label.btn{cursor:pointer}
 .pinfo{font-size:13px;margin-top:-4px}.linkb2{font-size:13px;min-height:24px}
 .foot{display:none}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.topr{order:-1}h1{font-size:22px}.cam{grid-template-columns:repeat(2,minmax(0,1fr))}.cam .vonly:empty{display:none}}
+/* v1.14: the preview stays put; only the control panel scrolls */
+@media(min-width:901px){
+  html,body{height:100%;overflow:hidden}
+  main{height:100vh;height:100dvh;grid-template-rows:auto minmax(0,1fr);padding-bottom:14px}
+  .stage{min-height:0;overflow-y:auto;scrollbar-width:thin}
+  .plate{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#0004 transparent}
+  #cv{max-height:58vh}body.photo #cv{max-height:50vh}
+}
+@media(max-width:900px){
+  .stage{display:contents}
+  .vf{position:sticky;top:0;z-index:6;min-height:0;align-self:start}
+  #cv{max-height:38vh}
+}
 </style>
 </head>
 <body>
 <main>
   <div class="ttl">
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.13</small></h1>
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.14</small></h1>
     <button class="btn" id="inst" hidden>Install as app</button>
   </div>
   <div class="topr">
