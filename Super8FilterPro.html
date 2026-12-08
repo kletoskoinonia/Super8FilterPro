@@ -175,7 +175,7 @@ label.btn{cursor:pointer}
 <body>
 <main>
   <div class="ttl">
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.16</small></h1>
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.17</small></h1>
     <button class="btn" id="inst" hidden>Install as app</button>
   </div>
   <div class="topr">
@@ -299,9 +299,9 @@ const STOCKS = [
     g:{gam:[1.01,.99,1.02],con:.3,sat:1.22,blk:[.03,.02,.035],wht:[.97,.95,.97],sh:[.01,-.01,.02],hi:[.01,0,0],gs:.85}},
   {b:'more', name:'CineStill 800T', sub:'Tungsten night film, red glow on lights', d:ph({grain:.45,halo:.7}),
     g:{gam:[.95,1,1.1],con:.28,sat:1.05,blk:[.03,.04,.065],wht:[.9,.95,1],sh:[-.025,0,.05],hi:[-.01,0,.02],hm:1,gs:.85}},
-  {b:'cine', name:'Bolex 16 + Vision 250D', sub:'16mm Kodak Vision3: soft, warm shadows, rich blues', gs:.8, d:{...CINE, fps:24, speed:1, expo:.52,grain:.4,soft:.5,fringe:.12,weave:.35,flicker:.2,halo:.35,vig:.4,dust:.08,leak:0,edge:'scan'}},
-  {b:'cine', name:'16mm 250D test roll', sub:'Deep teal greens, rich blacks, sprocket holes', d:{...CINE, fps:24, speed:1, aspect:'orig', expo:.5,grain:.35,soft:.45,fringe:.1,weave:.3,flicker:.15,halo:.3,vig:.45,dust:.12,leak:0,edge:'perfs'}},
-  {b:'cine', name:'16mm 50D test roll', sub:'Warm daylight, fine grain, red edge fog', gs:.65, d:{...CINE, fps:24, speed:1, aspect:'orig', expo:.53,grain:.22,soft:.42,fringe:.1,weave:.3,flicker:.15,halo:.3,vig:.3,dust:.12,leak:0,edge:'fogged'}}
+  {b:'kodak', name:'Bolex 16 + Vision 250D', sub:'16mm Kodak Vision3: soft, warm shadows, rich blues', gs:.8, d:{...CINE, fps:24, speed:1, expo:.52,grain:.4,soft:.5,fringe:.12,weave:.35,flicker:.2,halo:.35,vig:.4,dust:.08,leak:0,edge:'scan'}},
+  {b:'kodak', name:'16mm 250D test roll', sub:'Deep teal greens, rich blacks, sprocket holes', d:{...CINE, fps:24, speed:1, aspect:'orig', expo:.5,grain:.35,soft:.45,fringe:.1,weave:.3,flicker:.15,halo:.3,vig:.45,dust:.12,leak:0,edge:'perfs'}},
+  {b:'kodak', name:'16mm 50D test roll', sub:'Warm daylight, fine grain, red edge fog', gs:.65, d:{...CINE, fps:24, speed:1, aspect:'orig', expo:.53,grain:.22,soft:.42,fringe:.1,weave:.3,flicker:.15,halo:.3,vig:.3,dust:.12,leak:0,edge:'fogged'}}
 ];
 const SL = [['expo','Exposure'],['sat','Saturation'],['soft','Softness'],['fringe','Color fringing'],['grain','Grain'],['weave','Gate weave'],['flicker','Flicker'],['halo','Halation'],['vig','Vignette'],['dust','Dust & scratches'],['leak','Light leak']];
 let P = Object.assign({stock:0,fps:18,speed:1.333,aspect:'43',gate:true,audio:'orig',sat:.5,brand:'cine'}, STOCKS[0].d);
