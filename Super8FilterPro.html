@@ -133,6 +133,8 @@ label.btn{cursor:pointer}
 .cam .seg button.on{background:var(--acc);color:#1a1209}
 .cam .chk{min-height:32px;font-size:13px;gap:8px;color:var(--ink)}.cam .chk input{width:16px;height:16px;accent-color:var(--acc)}
 .cam .btn[hidden]{display:none}
+.esel{width:100%;min-width:0;height:32px;border:0;border-radius:7px;background:#ffffff10;color:var(--ink);font:inherit;font-weight:600;font-size:12.5px;padding:0 6px;cursor:pointer;color-scheme:dark}
+.esel option{background:#26262a;color:#ece9e4}
 .note{margin:0;font-size:12px;color:var(--dim)}
 .plate{padding:12px;align-self:stretch}
 .plate h2{margin:12px 0 5px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
@@ -173,7 +175,7 @@ label.btn{cursor:pointer}
 <body>
 <main>
   <div class="ttl">
-    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.14</small></h1>
+    <h1><i></i>Super 8 Filter Pro<small class="ver" title="App version">v1.16</small></h1>
     <button class="btn" id="inst" hidden>Install as app</button>
   </div>
   <div class="topr">
@@ -211,7 +213,7 @@ label.btn{cursor:pointer}
       <div class="vonly"><p class="h">Frame rate</p><div class="seg" id="fps"></div></div>
       <div><p class="h">Frame</p><div class="seg" id="aspect"></div></div>
       <div class="vonly"><p class="h">Sound</p><div class="seg" id="audio"></div></div>
-      <label class="chk"><input type="checkbox" id="gate"> Film gate edges</label>
+      <div><p class="h">Edges</p><select class="esel" id="edge" aria-label="Frame edges"></select></div>
       <label class="btn ponly">Add photos<input id="pfiles" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.avif,.bmp" multiple hidden></label>
       <label class="btn ponly">Add folder<input id="pdir" type="file" webkitdirectory multiple hidden></label>
       <div class="vonly"></div>
@@ -247,7 +249,10 @@ label.btn{cursor:pointer}
 const $ = id => document.getElementById(id);
 const BRANDS = [['cine','Cine'],['kodak','Kodak'],['fuji','Fuji'],['lomo','Lomo'],['more','More']];
 const PHOTO = {fps:0, speed:1, gate:false, aspect:'32', weave:0, flicker:0, dust:.04, fringe:.1, soft:.25, vig:.25, leak:0, halo:.2, expo:.55, grain:.35, sat:.5};
-const CINE = {fps:18, speed:1.333, gate:true, sat:.5};
+const EDGES = [['off','Off'],['round','Rounded (Super 8 gate)'],['square','Square'],['filed','Filed (ragged 16mm gate)'],['scan','Filed + edge flash'],['perfs','Wide scan with sprocket holes'],['fogged','Sprocket holes + red edge fog']];
+const EDGE_I = {off: 0, round: 0, square: 1, filed: 2, scan: 3, perfs: 4, fogged: 5};
+const edgeV = () => P.edge && EDGE_I[P.edge] != null ? P.edge : (P.gate ? 'round' : 'off');
+const CINE = {fps:18, speed:1.333, gate:true, sat:.5, aspect:'43'};
 const ph = (o) => Object.assign({}, PHOTO, o);
 const ID3 = [[1,0,0],[0,1,0],[0,0,1]];
 const STOCKS = [
@@ -293,7 +298,10 @@ const STOCKS = [
   {b:'more', name:'Agfa Vista 200', sub:'Saturated reds and blues', d:ph({grain:.35}),
     g:{gam:[1.01,.99,1.02],con:.3,sat:1.22,blk:[.03,.02,.035],wht:[.97,.95,.97],sh:[.01,-.01,.02],hi:[.01,0,0],gs:.85}},
   {b:'more', name:'CineStill 800T', sub:'Tungsten night film, red glow on lights', d:ph({grain:.45,halo:.7}),
-    g:{gam:[.95,1,1.1],con:.28,sat:1.05,blk:[.03,.04,.065],wht:[.9,.95,1],sh:[-.025,0,.05],hi:[-.01,0,.02],hm:1,gs:.85}}
+    g:{gam:[.95,1,1.1],con:.28,sat:1.05,blk:[.03,.04,.065],wht:[.9,.95,1],sh:[-.025,0,.05],hi:[-.01,0,.02],hm:1,gs:.85}},
+  {b:'cine', name:'Bolex 16 + Vision 250D', sub:'16mm Kodak Vision3: soft, warm shadows, rich blues', gs:.8, d:{...CINE, fps:24, speed:1, expo:.52,grain:.4,soft:.5,fringe:.12,weave:.35,flicker:.2,halo:.35,vig:.4,dust:.08,leak:0,edge:'scan'}},
+  {b:'cine', name:'16mm 250D test roll', sub:'Deep teal greens, rich blacks, sprocket holes', d:{...CINE, fps:24, speed:1, aspect:'orig', expo:.5,grain:.35,soft:.45,fringe:.1,weave:.3,flicker:.15,halo:.3,vig:.45,dust:.12,leak:0,edge:'perfs'}},
+  {b:'cine', name:'16mm 50D test roll', sub:'Warm daylight, fine grain, red edge fog', gs:.65, d:{...CINE, fps:24, speed:1, aspect:'orig', expo:.53,grain:.22,soft:.42,fringe:.1,weave:.3,flicker:.15,halo:.3,vig:.3,dust:.12,leak:0,edge:'fogged'}}
 ];
 const SL = [['expo','Exposure'],['sat','Saturation'],['soft','Softness'],['fringe','Color fringing'],['grain','Grain'],['weave','Gate weave'],['flicker','Flicker'],['halo','Halation'],['vig','Vignette'],['dust','Dust & scratches'],['leak','Light leak']];
 let P = Object.assign({stock:0,fps:18,speed:1.333,aspect:'43',gate:true,audio:'orig',sat:.5,brand:'cine'}, STOCKS[0].d);
@@ -320,17 +328,19 @@ const segs = () => {
   seg('fps','fps',[[18,'18 fps'],[24,'24 fps'],[0,'Original']]);
   seg('speed','speed',[[1,'Real time'],[1.333,'18→24'],[1.6,'Extra fast']]);
   seg('aspect','aspect',[['43','4:3'],['32','3:2'],['orig','Original']]);
+  P.edge = edgeV(); $('edge').innerHTML = EDGES.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); $('edge').value = P.edge;
   seg('audio','audio',[['orig','Original'],['lofi','Lo-fi'],['mute','Silent']]);
 };
-function renderAll(){ renderStocks(); renderSliders(); segs(); $('gate').checked = !!P.gate; }
+$('edge').onchange = e => { P.edge = e.target.value; save(); };
+function renderAll(){ renderStocks(); renderSliders(); segs(); }
 renderAll();
 $('brands').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.brand = b.dataset.v; save(); renderStocks(); };
 $('stocks').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  P.stock = +b.dataset.i; P.brand = STOCKS[P.stock].b; Object.assign(P, STOCKS[P.stock].d); save(); renderAll(); onChange('aspect'); onChange('speed'); };
+  P.stock = +b.dataset.i; P.brand = STOCKS[P.stock].b; Object.assign(P, {edge: 'round'}, STOCKS[P.stock].d); if (!P.gate) P.edge = 'off'; save(); renderAll(); onChange('aspect'); onChange('speed'); };
 $('sliders').oninput = e => { const k = e.target.dataset.k; if (!k) return; P[k] = e.target.value/100; e.target.nextElementSibling.textContent = slOut(k, +e.target.value); save(); };
 $('sliders').addEventListener('dblclick', e => { if (e.target.dataset && e.target.dataset.k === 'sat') { P.sat = .5; e.target.value = 50; e.target.nextElementSibling.textContent = '0'; save(); } });
-$('gate').onchange = e => { P.gate = e.target.checked; save(); };
-$('reset').onclick = () => { Object.assign(P, STOCKS[P.stock].d); save(); renderAll(); onChange('aspect'); onChange('speed'); };
+
+$('reset').onclick = () => { Object.assign(P, {edge: 'round'}, STOCKS[P.stock].d); if (!P.gate) P.edge = 'off'; save(); renderAll(); onChange('aspect'); onChange('speed'); };
 function onChange(k){ if (k==='aspect') resize(); if (k==='audio') route(); if (k==='speed') vid.playbackRate = P.speed; }
 
 /* ---------- WebGL ---------- */
@@ -340,13 +350,14 @@ const VS = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=ve
 const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D T;uniform vec2 R,V,off;
-uniform float seed,tm,rot,flick,grain,halo,soft,vig,gate,split,leak,stock,fringe,expo,pg,gCon,gSat,hm,gs,sat;uniform vec3 gBlk,gWht,gGam,gSh,gHi;uniform mat3 gM;
+uniform float seed,tm,rot,flick,grain,halo,soft,vig,gate,split,leak,stock,fringe,expo,pg,gCon,gSat,hm,gs,sat,edge,fogf;uniform vec3 gBlk,gWht,gGam,gSh,gHi;uniform mat3 gM;
 uniform vec4 dust[8];uniform vec4 scr[2];uniform float xs,xr;uniform vec2 xo,xfl;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float lam(){float FA=R.x/R.y,va=V.x/V.y;bool sw=abs(sin(xr))>.7071;vec2 wr=sw?vec2(1.,va):vec2(va,1.);return max(FA/wr.x,1./wr.y);}
 vec2 mapUV(vec2 u){float FA=R.x/R.y;vec2 q=(u-.5)*vec2(FA,1.);q-=xo*vec2(FA,1.);q*=xfl;q/=xs;float c=cos(xr),s=sin(xr);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);q/=lam();return vec2(q.x/(V.x/V.y)+.5,q.y+.5);}
 float inb(vec2 t){return step(0.,t.x)*step(t.x,1.)*step(0.,t.y)*step(t.y,1.);}
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float vn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(vec2(i,7.)),h(vec2(i+1.,7.)),f);}
 vec3 grade(vec3 c,vec3 lift,vec3 gm,vec3 gain,float con,float s){
   c=c*gain+lift*(1.-c);c=pow(max(c,0.),1./gm);c=clamp(c,0.,1.);
   c=mix(c,c*c*(3.-2.*c),con);float l=lum(c);return mix(vec3(l),c,s);}
@@ -355,11 +366,21 @@ void main(){
   if(uv.x<split){vec2 t0=mapUV(uv);vec3 o=texture2D(T,t0).rgb*inb(t0);float ln=step(abs(uv.x-split)*R.x,1.5);gl_FragColor=vec4(mix(o,vec3(.95,.57,.1),ln),1.);return;}
   float ca=R.x/R.y;
   vec2 p=uv-.5;float cr=cos(rot),sr=sin(rot);p=vec2(cr*p.x-sr*p.y*1./ca,sr*p.x*ca+cr*p.y);p+=off;
-  p*=mix(.965,1.07,gate);
+  p*=mix(.965,edge>3.5?1.0:edge>1.5?1.08:1.07,gate);
   vec2 fu=p+.5;
-  vec2 q=abs(p)*vec2(ca,1.);float r=.045;vec2 hx=vec2(.5*ca,.5);
-  float d=length(max(q-(hx-r),0.))-r;
-  float mask=mix(1.,1.-smoothstep(-.006,.002,d),gate);
+  vec2 q=abs(p)*vec2(ca,1.);float r=edge>.5&&edge<1.5||edge>3.5?.006:edge>1.5?.028:.045;vec2 hx=vec2(.5*ca,.5);
+  float d=length(max(q-(hx-r),0.))-r;float d0=d;
+  if(edge>1.5&&edge<3.5){bool sd=hx.x-q.x<hx.y-q.y;float t=sd?p.y:p.x*ca;float id=sd?(p.x>0.?1.:2.):(p.y>0.?3.:4.);
+    d+=(vn(t*40.+id*17.)-.5)*.0045+(vn(t*150.+id*5.)-.5)*.0035+(vn(t*420.+id*9.)-.5)*.0018+smoothstep(.9,1.,vn(t*22.+id*3.))*.006+.0015;}
+  float mask=mix(1.,1.-smoothstep(edge>1.5?-.0025:-.006,.002,d),gate);
+  float pf=0.,prm=0.,psh=0.,fog=0.;
+  if(edge>3.5&&gate>.5){vec2 q2=vec2((p.x+.5)*ca,.5-abs(p.y));float nd=length(max(q2-vec2(.084),0.))-.02;
+    pf=1.-smoothstep(-.0015,.0015,nd);prm=(1.-smoothstep(0.,.005,nd))*(1.-pf);
+    psh=smoothstep(.405,.5,p.x)*.8+(1.-smoothstep(.486,.497,abs(p.y)))*.0+smoothstep(.488,.499,p.y)*.6;
+    if(edge>4.5){float fx=(p.x+.5)*ca-(ca-.27);fog=(smoothstep(0.,.1,fx)*.55+smoothstep(.1,.2,fx)*.45)*(.85+.15*sin(tm*1.7+p.y*2.5))*(fogf<.001?1.:smoothstep(.3,.7,vn(tm*fogf+5.3)));}
+    mask*=1.-pf;}
+  float efl=0.;if(edge>2.5&&edge<3.5&&gate>.5){float dl=length(max(q-(hx-.07),0.))-.07-.016;
+    efl=(1.-smoothstep(.0007,.0022,abs(dl)))*step(p.x,0.)*smoothstep(hx.x-.05,hx.x-.01,q.x)*smoothstep(.3,.44,abs(p.y))*(.55+.45*vn(p.y*30.+tm*.4));}
   vec2 tu=mapUV(fu);float ib=inb(tu);
   vec2 hu=vec2(V.y/V.x,1.)/(lam()*xs);
   float rad=.0008+soft*.0075;float r0=h(gl_FragCoord.xy+seed)*6.283;
@@ -386,7 +407,13 @@ void main(){
   else if(stock<1.5){c=grade(c,vec3(.04,.025,.005),vec3(1.03,1.,.94),vec3(1.0,.95,.84),.45,1.22);}
   else if(stock<2.5){c=grade(c,vec3(.02,.035,.06),vec3(.98,1.,1.05),vec3(.95,.95,.97),.36,1.08);}
   else if(stock<3.5){c=grade(c,vec3(.12,.075,.07),vec3(1.06,.98,.9),vec3(.98,.9,.74),.28,.74);c+=vec3(.035,0.,.025)*(1.-lum(c));}
-  else{float l=lum(c);l=l*1.0+.025;l=mix(l,l*l*(3.-2.*l),.85);c=l*vec3(1.02,1.,.955);}
+  else if(stock<4.5){float l=lum(c);l=l*1.0+.025;l=mix(l,l*l*(3.-2.*l),.85);c=l*vec3(1.02,1.,.955);}
+  else if(stock<22.5){c=pow(max(c,0.),vec3(.95,1.,1.05));c=c*1.1/(1.+c*.1);c=mix(c,c*c*(3.-2.*c),.1);float bl=clamp((c.b-max(c.r,c.g))*2.5,0.,1.);c=mix(vec3(lum(c)),c,.82+bl*.4);c=mix(vec3(.072,.057,.045),vec3(.93,.9,.85),clamp(c,0.,1.));}
+  else if(stock<23.5){c=pow(max(c,0.),vec3(.99,1.,1.02));float l=lum(c);c+=pow(1.-clamp(l,0.,1.),3.)*vec3(-.012,.01,-.004);
+    c=mix(c,c*c*(3.-2.*c),.22);float gr=clamp((c.g-max(c.r,c.b))*3.,0.,1.);c=mix(c,c*vec3(.9,1.,1.04),gr*.5);
+    c=mix(vec3(lum(c)),c,1.05);c=mix(vec3(.03,.036,.03),vec3(.95,.935,.92),clamp(c,0.,1.));}
+  else{c=pow(max(c,0.),vec3(.92,.98,1.1));c=c*1.06/(1.+c*.06);c=mix(c,c*c*(3.-2.*c),.12);
+    float rd=clamp((c.r-max(c.g,c.b))*2.,0.,1.);c=mix(vec3(lum(c)),c,1.04+rd*.12);c=mix(vec3(.05,.045,.038),vec3(.97,.94,.86),clamp(c,0.,1.));}
   {float ls=lum(c);c=clamp(mix(vec3(ls),c,sat*2.),0.,1.);}
   float vd=length((fu-.5)*vec2(1.,.92));c*=1.-vig*.85*smoothstep(.28,.78,vd);
   float lk=leak*smoothstep(.95,0.,length((fu-vec2(1.08,.25+.25*sin(tm*.27)))*vec2(1.,1.3)));
@@ -400,7 +427,9 @@ void main(){
     c=mix(c,D.w>0.?vec3(.96,.94,.88):vec3(.02),k*.85);}}
   for(int i=0;i<2;i++){vec4 S=scr[i];if(S.w>0.){float k=1.-smoothstep(0.,S.y,abs(fu.x-S.x));
     k*=.55+.45*h(vec2(floor(fu.y*30.),seed));c=mix(c,vec3(.92,.9,.82),k*S.z);}}
-  c=clamp(c,0.,1.)*mask;
+  c=clamp(c,0.,1.)*(1.-psh);
+  c=1.-(1.-c)*(1.-vec3(1.,.07,.02)*fog);
+  c=c*mask+vec3(.95,.6,.18)*efl*.8*(1.-mask)+vec3(1.,.42,.14)*prm*.55*mask;
   gl_FragColor=vec4(c,1.);}`;
 let U = {}, tex, ok = !!gl;
 function sh(t, s){ const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o);
@@ -412,7 +441,7 @@ if (ok) try {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
   const al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-  'T R V off seed tm rot flick grain halo soft vig gate split leak stock fringe expo pg gCon gSat hm gs sat gBlk gWht gGam gSh gHi gM xs xr xo xfl'.split(' ').forEach(n => U[n] = gl.getUniformLocation(pr, n));
+  'T R V off seed tm rot flick grain halo soft vig gate split leak stock fringe expo pg gCon gSat hm gs sat edge fogf gBlk gWht gGam gSh gHi gM xs xr xo xfl'.split(' ').forEach(n => U[n] = gl.getUniformLocation(pr, n));
   U.dust = gl.getUniformLocation(pr, 'dust[0]'); U.scr = gl.getUniformLocation(pr, 'scr[0]');
   tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -482,11 +511,11 @@ let split = 0, last = 0, t0 = performance.now();
 function draw(t){
   if (!ok) return; const [sw, sh2] = srcSize();
   gl.uniform1i(U.T, 0); gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2f(U.V, sw, sh2); gl.uniform2f(U.off, wx, wy);
-  const f = {seed:sd, tm:t, rot:rt, flick:fl, grain:P.grain, halo:P.halo, soft:P.soft, vig:P.vig, gate:P.gate?1:0, split:recording?0:split, leak:P.leak, stock:P.stock, fringe:P.fringe, expo:Math.pow(2,(P.expo-.5)*2)};
+  const f = {seed:sd, tm:t, rot:rt, flick:fl, grain:P.grain, halo:P.halo, soft:P.soft, vig:P.vig, gate:edgeV()!=='off'?1:0, edge:EDGE_I[edgeV()], fogf:0, split:recording?0:split, leak:P.leak, stock:P.stock, fringe:P.fringe, expo:Math.pow(2,(P.expo-.5)*2)};
   for (const k in f) gl.uniform1f(U[k], f[k]);
   { const g = (STOCKS[P.stock] || {}).g || null, m = (g && g.m) || ID3, v3 = (u, x, d) => gl.uniform3fv(U[u], new Float32Array(x || d));
     gl.uniform1f(U.pg, g ? 1 : 0); gl.uniform1f(U.gCon, g ? (g.con || 0) : 0); gl.uniform1f(U.gSat, g ? (g.sat == null ? 1 : g.sat) : 1);
-    gl.uniform1f(U.hm, g && g.hm ? 1 : 0); gl.uniform1f(U.gs, g ? (g.gs || 1) : 1); gl.uniform1f(U.sat, P.sat == null ? .5 : P.sat);
+    gl.uniform1f(U.hm, g && g.hm ? 1 : 0); gl.uniform1f(U.gs, g ? (g.gs || 1) : (STOCKS[P.stock] || {}).gs || 1); gl.uniform1f(U.sat, P.sat == null ? .5 : P.sat);
     v3('gBlk', g && g.blk, [0,0,0]); v3('gWht', g && g.wht, [1,1,1]); v3('gGam', g && g.gam, [1,1,1]); v3('gSh', g && g.sh, [0,0,0]); v3('gHi', g && g.hi, [0,0,0]);
     gl.uniformMatrix3fv(U.gM, false, new Float32Array([m[0][0], m[1][0], m[2][0], m[0][1], m[1][1], m[2][1], m[0][2], m[1][2], m[2][2]])); }
   { const X = xfUse || curXf() || XF0(); gl.uniform1f(U.xs, X.s); gl.uniform1f(U.xr, X.r * Math.PI / 180); gl.uniform2f(U.xo, X.x, X.y); gl.uniform2f(U.xfl, X.h ? -1 : 1, X.v ? -1 : 1); }
